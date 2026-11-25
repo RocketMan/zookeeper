@@ -719,6 +719,10 @@ class Playlists implements RequestHandlerInterface {
 
         if($success) {
             $this->service->sendAsyncNotification();
+
+            if(!$attrs->isEmpty() && $aid && !$list['airname'])
+                $this->service->lazyLoadImages($key);
+
             return new EmptyResponse();
         }
 
