@@ -31,7 +31,8 @@ use Psr\Http\Message\UploadedFileInterface;
 use Psr\Http\Message\UriInterface;
 
 class RequestImpl implements Request {
-    protected ?string $locale = null;
+    protected ?string $accept;
+    protected ?string $locale;
     protected array $attributes = [];
     protected array $queryParams = [];
     protected array $postParams;
@@ -202,25 +203,51 @@ class RequestImpl implements Request {
                     $this->addrInSubnet($this->getRemoteAddr(), $local_subnet);
     }
 
-    public function acceptFromHttp(string $header): string {
-        $locales = array_map(function($locale) {
-            // parse /(.+)(;.+=(.+))?/
-            $lang = strtok($locale, ';');
-            $weight = strtok('=') ? (strtok('') ?: 1) : 1;
-            return [ $lang, $weight ];
+    protected function weightedValuesFromHttp(string $header): array {
+        $values = array_map(function($value) {
+            $parts = array_map('trim', explode(';', $value));
+            $token = array_shift($parts);
+            $weight = 1.0;
+
+            foreach ($parts as $parameter) {
+                if (preg_match('/^q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/i', $parameter, $match)) {
+                    $weight = (float)$match[1];
+                    break;
+                }
+            }
+
+            return [ $token, $weight ];
         }, explode(',', $header));
 
-        usort($locales, function($a, $b) {
-            return $b[1] <=> $a[1];
-        });
+        usort($values, fn($a, $b) => $b[1] <=> $a[1]);
+
+        return $values;
+    }
+
+    public function acceptMediaTypeFromHttp(string $header): ?string {
+        $types = $this->weightedValuesFromHttp($header);
+
+        return isset($types[0]) && $types[0][1] > 0
+            ? strtolower($types[0][0])
+            : null;
+    }
+
+    public function getClientMediaType(): string {
+        return $this->accept ??= $this->acceptMediaTypeFromHttp($this->getServerParam('HTTP_ACCEPT', '*/*'));
+    }
+
+    public function acceptLocaleFromHttp(string $header): ?string {
+        $locales = $this->weightedValuesFromHttp($header);
 
         // Accept-Language encodes locales with a hyphen (RFC 4646),
         // whilst PHP Locale functions return an underscore
-        return str_replace('-', '_', $locales[0][0]);
+        return isset($locales[0]) && $locales[0][1] > 0
+            ? str_replace('-', '_', $locales[0][0])
+            : null;
     }
 
     public function getClientLocale(): string {
-        return $this->locale ??= $this->acceptFromHttp($this->getServerParam('HTTP_ACCEPT_LANGUAGE', 'en-US'));
+        return $this->locale ??= $this->acceptLocaleFromHttp($this->getServerParam('HTTP_ACCEPT_LANGUAGE', 'en-US'));
     }
 
     public function isUsLocale(): bool {

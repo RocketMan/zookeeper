@@ -236,12 +236,25 @@ interface Request {
     public function checkLocal(): bool;
 
     /**
+     * get best accepted content-type from the request header
+     *
+     * @param string $header HTTP Accept header
+     * @return string best available content type or null
+     */
+    public function acceptMediaTypeFromHttp(string $header): ?string;
+
+    /**
+     * get best accepted content type from the current request
+     */
+    public function getClientMediaType(): string;
+
+    /**
      * polyfill for intl `Locale::acceptFromHttp`
      *
      * @param string $header HTTP Accept-Language header
-     * @return string best available locale from the header
+     * @return string best available locale from the header or null
      */
-    public function acceptFromHttp(string $header): string;
+    public function acceptLocaleFromHttp(string $header): ?string;
 
     /**
      * get best locale from the current request

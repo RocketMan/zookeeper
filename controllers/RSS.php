@@ -52,12 +52,30 @@ class RSS extends CommandTarget implements Controller {
     ) {}
 
     public function processRequest() {
+        $feed = $this->request->getRequestParam('feed', '');
+
+        // major browsers are deprecating xslt support from 2026;
+        // provide browsers with html content in lieu of xml+xslt
+        if ($this->request->getClientMediaType() == "text/html") {
+            header("Content-type: text/html; charset=UTF-8");
+
+            $this->params['feed'] = $feed;
+            $this->params['uri'] = $this->request->getUri();
+            $template = $this->templateFactory->load('feed-reader.html');
+
+            ob_start("ob_gzhandler");
+            echo $template->render($this->params);
+            ob_end_flush(); // ob_gzhandler
+
+            return;
+        }
+
         header("Content-type: text/xml; charset=UTF-8");
         ob_start("ob_gzhandler");
         $template = $this->templateFactory->load('rss.xml');
         $this->params['feeds'] = [];
 
-        $this->processLocal($this->request->getRequestParam('feed', ''), null);
+        $this->processLocal($feed, null);
 
         echo $template->render($this->params);
         ob_end_flush(); // ob_gzhandler
