@@ -85,7 +85,7 @@ class Dispatcher implements DispatcherInterface {
      * dispatch request to the specified controller
      */
     public function processRequest(): void {
-        $controller = $this->request->getTarget();
+        $controller = $this->request->getRoutingParam('target');
         $controller = empty($controller) ||
                         !$this->container->has($controller)
                 ? $this->default

@@ -150,8 +150,8 @@ class UIController implements Controller {
         if($customMenu)
             $this->menu = $this->menu->merge($customMenu);
 
-        $this->action = $this->request->getAction();
-        $this->subaction = $this->request->getSubaction();
+        $this->action = $this->request->getRoutingParam('action');
+        $this->subaction = $this->request->getRoutingParam('subaction');
 
         $this->preProcessRequest();
 

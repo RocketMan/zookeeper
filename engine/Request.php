@@ -119,32 +119,17 @@ interface Request {
     public function getRequestParam(string $key, ?string $default = null): ?string;
 
     /**
-     * get request target
+     * get routing parameter
      *
-     * request target from router configuration or request parameter
+     * get the specified parameter from the router configuration or request
      *
-     * @return request target or empty string if none
+     * this method functions like getRequestParam, except that a router-
+     * supplied value for the parameter, if any, takes prescedence
+     *
+     * @param string $key parameter name
+     * @return string parameter value or empty string if none
      */
-    public function getTarget(): string;
-
-    /**
-     * get request action
-     *
-     * request action from router configuration or request parameter
-     *
-     * @return request action or empty string if none
-     */
-    public function getAction(): string;
-
-    /**
-     * get request subaction
-     *
-     * request subaction from router configuration or request parameter
-     *
-     *
-     * @return request subaction or empty string if none
-     */
-    public function getSubaction(): string;
+    public function getRoutingParam(string $key): string;
 
     /**
      * get the specified cookie

@@ -417,7 +417,7 @@ class ServiceDriver extends CommandTarget implements Controller {
 
         if(php_sapi_name() != "cli") {
             $this->setupDiscogs();
-            $this->processLocal($this->request->getAction(), null);
+            $this->processLocal($this->request->getRoutingParam('action'), null);
             return;
         }
 

@@ -127,25 +127,10 @@ class RequestImpl implements Request {
                 : $this->getQueryParam($key, $default);
     }
 
-    public function getTarget(): string {
-        return $this->getAttribute(
-            'target', 
-            $this->getRequestParam('target', '')
-        );
-    }
-
-    public function getAction(): string {
-        return $this->getAttribute(
-            'action', 
-            $this->getRequestParam('action', '')
-        );
-    }
-
-    public function getSubaction(): string {
-        return $this->getAttribute(
-            'subaction', 
-            $this->getRequestParam('subaction', '')
-        );
+    public function getRoutingParam(string $key): string {
+        return array_key_exists($key, $this->attributes)
+                ? $this->attributes[$key]
+                : $this->getRequestParam($key, '');
     }
 
     public function getCookie(string $key, ?string $default = null): ?string {
