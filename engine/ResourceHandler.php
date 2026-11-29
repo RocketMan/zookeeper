@@ -24,7 +24,7 @@
 
 namespace ZK\Engine;
 
-abstract class ResourceHandler {
+abstract class ResourceHandler implements DispatcherInterface {
     public function __construct(
         protected Request $request,
     ) {}
@@ -155,5 +155,5 @@ abstract class ResourceHandler {
     /**
      * handle the request
      */
-    abstract public function processRequest();
+    abstract public function processRequest(): void;
 }

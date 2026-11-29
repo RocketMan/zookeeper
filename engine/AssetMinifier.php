@@ -57,7 +57,7 @@ class AssetMinifier extends ResourceHandler {
         return "Cache-Control: public, max-age=31536000, immutable";
     }
 
-    public function processRequest() {
+    public function processRequest(): void {
         $target = $this->prepareRequest();
         if ($target === null)
             return;

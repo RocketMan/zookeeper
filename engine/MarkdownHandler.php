@@ -36,7 +36,7 @@ class MarkdownHandler extends ResourceHandler {
         parent::__construct($request);
     }
 
-    public function processRequest() {
+    public function processRequest(): void {
         $target = $this->prepareRequest();
         if ($target === null)
             return;

@@ -69,7 +69,12 @@ class Zookeeper {
             );
 
             $dispatcher = $this->container->get($route);
-            $dispatcher->processRequest();
+            if ($dispatcher instanceof DispatcherInterface) {
+                $dispatcher->processRequest();
+                return;
+            }
+
+            throw new \Exception("Invalid route '$route'");
         } catch(RouteException $e) {
             // requested resource does not match any of our routes
             http_response_code(404);

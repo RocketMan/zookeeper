@@ -26,12 +26,12 @@ namespace ZK\Engine;
 
 use GuzzleHttp\Psr7\Uri;
 
-class Redirector {
+class Redirector implements DispatcherInterface {
     public function __construct(
         protected Request $request,
     ) {}
 
-    public function processRequest() {
+    public function processRequest(): void {
         $expr = $this->request->getAttribute('redirect');
 
         $path = preg_replace_callback(

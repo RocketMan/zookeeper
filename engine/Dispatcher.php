@@ -29,7 +29,7 @@ use ZK\Controllers\Controller;
 use DI\Container;
 use DI\ContainerBuilder;
 
-class Dispatcher {
+class Dispatcher implements DispatcherInterface {
     private Container $container;
     private string $default;
 
@@ -84,15 +84,18 @@ class Dispatcher {
     /**
      * dispatch request to the specified controller
      */
-    public function processRequest() {
+    public function processRequest(): void {
         $controller = $this->request->getTarget();
         $controller = empty($controller) ||
                         !$this->container->has($controller)
                 ? $this->default
                 : $controller;
+
         $impl = $this->container->get($controller);
-        if($impl instanceof Controller)
-            return $impl->processRequest();
+        if ($impl instanceof Controller) {
+            $impl->processRequest();
+            return;
+        }
 
         throw new \Exception("Invalid target '$controller'");
     }
