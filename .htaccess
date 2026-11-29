@@ -25,6 +25,7 @@ RewriteEngine on
 #RewriteRule .* %1/?action=search&s=byAlbumKey&n=%2 [R=302,L]
 #RewriteCond $0 !^\.mdhandler.php/.*$
 #RewriteRule ^(.+)\.md$ .mdhandler.php?asset=/$1.md [L]
+# requests with explicit index.php and path info are invalid
 RewriteCond %{THE_REQUEST} \s/index\.php/.+
 RewriteRule ^ - [F,L]
 RedirectMatch 404 /\.git
