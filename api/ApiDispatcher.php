@@ -24,14 +24,14 @@
 
 namespace ZK\API;
 
-use ZK\Engine\DispatcherInterface;
+use ZK\Engine\Dispatcher;
 use ZK\Engine\Request;
 use ZK\Engine\Zookeeper;
 
 use DI\Container;
 use GuzzleHttp\Psr7\Uri;
 
-class ApiDispatcher implements DispatcherInterface {
+class ApiDispatcher implements Dispatcher {
     private const CORS_METHODS = "GET, HEAD, POST, PATCH, DELETE";
     private const CORS_MAX_AGE = 3600;
 

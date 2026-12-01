@@ -24,8 +24,9 @@
 
 namespace ZK\Controllers;
 
+use DI\FactoryInterface;
+
 use ZK\Engine\Config;
-use ZK\Engine\Dispatcher;
 use ZK\Engine\Request;
 use ZK\Engine\TemplateFactory;
 use ZK\UI\TemplateFactoryUI;
@@ -121,7 +122,7 @@ class CacheControl implements Controller {
         echo "checking $dir:\n";
         $this->stale = $this->fresh = $this->uncached = 0;
         $path = $this->base . $dir;
-        $factory = $this->dispatcher->make(TemplateFactory::class, [
+        $factory = $this->container->make(TemplateFactory::class, [
             'templateRoot' => $path,
         ]);
         $this->visitTemplateDir($path . "/default", function($template) use($factory) {
@@ -138,7 +139,7 @@ class CacheControl implements Controller {
 
     public function __construct(
         protected Config $config,
-        protected Dispatcher $dispatcher,
+        protected FactoryInterface $container,
         protected Request $request,
         protected TemplateFactoryXML $templateFactoryXML,
         protected TemplateFactoryUI $templateFactoryUI,

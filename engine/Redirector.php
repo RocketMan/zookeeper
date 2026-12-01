@@ -26,7 +26,7 @@ namespace ZK\Engine;
 
 use GuzzleHttp\Psr7\Uri;
 
-class Redirector implements DispatcherInterface {
+class Redirector implements Dispatcher {
     public function __construct(
         protected Request $request,
     ) {}

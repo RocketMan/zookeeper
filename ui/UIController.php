@@ -24,11 +24,12 @@
 
 namespace ZK\UI;
 
+use Psr\Container\ContainerInterface;
+
 use ZK\Controllers\Controller;
 use ZK\Controllers\SSOCommon;
 use ZK\Controllers\Turnstile;
 use ZK\Engine\Config;
-use ZK\Engine\Dispatcher;
 use ZK\Engine\IUser;
 use ZK\Engine\Request;
 use ZK\Engine\Session;
@@ -68,7 +69,7 @@ class UIController implements Controller {
         protected Session $session,
         protected TemplateFactoryUI $templateFact,
         protected SSOCommon $ssoCommon,
-        protected Dispatcher $dispatcher,
+        protected ContainerInterface $container,
         protected Turnstile $turnstile,
         protected Editor $editor,
         protected Config $config,
@@ -100,7 +101,7 @@ class UIController implements Controller {
             $item = new MenuEntry($this->menu->default());
 
         $implClass = $item->implementation;
-        $this->menuItem = $this->dispatcher->get($implClass)->withSubactions($item->subactions);
+        $this->menuItem = $this->container->get($implClass)->withSubactions($item->subactions);
         $this->menuItem->process($this->action, $this->subaction);
     }
 

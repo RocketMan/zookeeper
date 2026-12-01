@@ -24,8 +24,9 @@
 
 namespace ZK\Controllers;
 
+use DI\FactoryInterface;
+
 use ZK\Engine\Config;
-use ZK\Engine\Dispatcher;
 use ZK\Engine\Request;
 use ZK\Engine\Session;
 use ZK\Engine\SharedCache;
@@ -291,7 +292,7 @@ class Turnstile implements Controller {
 
     public function __construct(
         protected Config $config,
-        protected Dispatcher $dispatcher,
+        protected FactoryInterface $container,
         protected Request $request,
         protected Session $session,
         protected SharedCache $cache,
@@ -399,7 +400,7 @@ class Turnstile implements Controller {
             }
         }
 
-        $templateFactory = $this->dispatcher->make(TemplateFactoryXML::class, [
+        $templateFactory = $this->container->make(TemplateFactoryXML::class, [
             'default' => 'html',
         ]);
         $template = $templateFactory->load($templateName);

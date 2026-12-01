@@ -42,17 +42,17 @@ $config = [
             ],
             [
                 'pattern' => '#^/zkrss\.php$#',
-                'dispatcher' => ZK\Engine\Dispatcher::class,
+                'dispatcher' => ZK\Engine\AppDispatcher::class,
                 'attributes' => [ 'target' => 'rss' ],
             ],
             [
                 'pattern' => '#^/ssoLogin\.php$#',
-                'dispatcher' => ZK\Engine\Dispatcher::class,
+                'dispatcher' => ZK\Engine\AppDispatcher::class,
                 'attributes' => [ 'target' => 'sso' ],
             ],
             [
                 'pattern' => '#^/(?:index\.php)?$#',
-                'dispatcher' => ZK\Engine\Dispatcher::class,
+                'dispatcher' => ZK\Engine\AppDispatcher::class,
             ],
         ],
     ],

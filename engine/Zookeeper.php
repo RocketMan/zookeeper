@@ -69,7 +69,7 @@ class Zookeeper {
             );
 
             $dispatcher = $this->container->get($route);
-            if ($dispatcher instanceof DispatcherInterface) {
+            if ($dispatcher instanceof Dispatcher) {
                 $dispatcher->processRequest();
                 return;
             }
