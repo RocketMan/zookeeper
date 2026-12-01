@@ -34,6 +34,7 @@ use ZK\Engine\Request;
 use ZK\Engine\Zookeeper;
 
 use DI\ContainerBuilder;
+use DI\FactoryInterface;
 use GuzzleHttp\Client;
 use GuzzleHttp\RequestOptions;
 use Psr\Log\LoggerInterface;
@@ -44,7 +45,7 @@ use React\EventLoop\LoopInterface;
 
 class ServiceFactory {
     public function __construct(
-        private \DI\Container $container,
+        private FactoryInterface $container,
     ) {}
 
     public function create(string $className, array $config): Service {

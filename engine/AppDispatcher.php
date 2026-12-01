@@ -26,12 +26,10 @@ namespace ZK\Engine;
 
 use DI\Container;
 use DI\ContainerBuilder;
-use DI\FactoryInterface;
-use Psr\Container\ContainerInterface;
 
 use ZK\Controllers\Controller;
 
-class AppDispatcher implements Dispatcher, ContainerInterface, FactoryInterface {
+class AppDispatcher implements Dispatcher {
     private Container $container;
     private string $default;
 
@@ -55,43 +53,7 @@ class AppDispatcher implements Dispatcher, ContainerInterface, FactoryInterface 
             $controllerConfig->asArray()
         ));
 
-        $builder->addDefinitions([
-            ContainerInterface::class => $this,
-            FactoryInterface::class => $this,
-        ]);
-
         $this->container = $builder->build();
-    }
-
-    /**
-     * get the singleton for a specified class
-     *
-     * @param string $className name of target class
-     * @return target class
-     */
-    public function get(string $className) {
-        return $this->container->get($className);
-    }
-
-    /**
-     * determine whether container can return an entry for the specified class
-     *
-     * @param string $className name of target class
-     * @return bool true if entry can be returned, false otherwise
-     */
-    public function has(string $className): bool {
-        return $this->container->has($className);
-    }
-
-    /**
-     * return a new instance of the specified class
-     *
-     * @param string $className class to instantiate
-     * @param array<String, String> names and values of ctor parameters (optional)
-     * @return new instance of specified class
-     */
-    public function make(string $className, array $params = []): mixed {
-        return $this->container->make($className, $params);
     }
 
     /**
