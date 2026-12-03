@@ -30,9 +30,10 @@ use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Psr\Http\Message\UriInterface;
 
-class RequestImpl implements Request {
+class RequestImpl implements MutableRequest {
     protected ?string $accept;
     protected ?string $locale;
+    protected bool $frozen = false;
     protected array $attributes = [];
     protected array $queryParams = [];
     protected array $postParams;
@@ -239,7 +240,18 @@ class RequestImpl implements Request {
         return !strcasecmp($this->getClientLocale(), 'en_US');
     }
 
+    public function freeze(): void {
+        $this->frozen = true;
+    }
+
+    protected function assertNotFrozen(): void {
+        if ($this->frozen)
+            throw new \LogicException("Attempt to modify frozen Request");
+    }
+
     public function setAttribute(string $key, mixed $value): void {
+        $this->assertNotFrozen();
+
         $this->attributes[$key] = $value;
     }
 

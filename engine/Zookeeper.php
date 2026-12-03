@@ -51,6 +51,7 @@ class Zookeeper {
         $builder->addDefinitions([
             Config::class => $config,
             LoggerInterface::class => \DI\factory(fn(LoggerFactory $fact) => $fact->create()),
+            MutableRequest::class => \DI\get(Request::class),
             PDO::class => \DI\factory(fn(PDOFactory $fact) => $fact->create()),
             ServerRequestInterface::class => fn() => ServerRequest::fromGlobals(),
         ]);

@@ -29,7 +29,7 @@ class RouteException extends \Exception {}
 class Router {
     public function __construct(
         private Config $config,
-        private Request $request,
+        private MutableRequest $request,
     ) {}
 
     public function route(array $routes): string {
@@ -62,6 +62,8 @@ class Router {
 
             foreach ($route['attributes'] ?? [] as $name => $value)
                 $this->request->setAttribute($name, $value);
+
+            $this->request->freeze();
 
             return $route['dispatcher'];
         }
