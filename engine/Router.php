@@ -27,24 +27,19 @@ namespace ZK\Engine;
 class RouteException extends \Exception {}
 
 class Router {
-    public function __construct(
-        private Config $config,
-        private MutableRequest $request,
-    ) {}
-
-    public function route(array $routes): string {
-        $path = $this->request->getUri()->getPath();
+    public function route(MutableRequest $request, array $routes): string {
+        $path = $request->getUri()->getPath();
 
         if ($path !== '/') {
             $basePath = dirname(
-                $this->request->getServerParam(
+                $request->getServerParam(
                     'SCRIPT_NAME',
                     '/index.php'
                 )
             );
 
             if ($basePath !== '/') {
-                $this->request->setAttribute(
+                $request->setAttribute(
                     'mountpath',
                     substr($path, 0, strlen($basePath) + 1)
                 );
@@ -58,12 +53,10 @@ class Router {
 
             foreach ($matches as $name => $value)
                 if (is_string($name))
-                    $this->request->setAttribute($name, $value);
+                    $request->setAttribute($name, $value);
 
             foreach ($route['attributes'] ?? [] as $name => $value)
-                $this->request->setAttribute($name, $value);
-
-            $this->request->freeze();
+                $request->setAttribute($name, $value);
 
             return $route['dispatcher'];
         }

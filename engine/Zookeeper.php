@@ -60,14 +60,19 @@ class Zookeeper {
     }
 
     public function processRequest() {
+        $request = $this->container->get(MutableRequest::class);
+
         $router = $this->container->get(
             $this->engineConfig->get('router.class')
         );
 
         try {
             $route = $router->route(
+                $request,
                 $this->engineConfig->get('router.routes', [])
             );
+
+            $request->freeze();
 
             $dispatcher = $this->container->get($route);
             if ($dispatcher instanceof Dispatcher) {
