@@ -34,7 +34,7 @@ use Psr\Http\Message\UriInterface;
 class RequestImpl implements Request {
     protected ?string $accept;
     protected ?string $locale;
-    protected array $attributes = [];
+    protected array $attributes;
     protected array $queryParams = [];
     protected array $postParams;
     private Session $session;
@@ -55,6 +55,8 @@ class RequestImpl implements Request {
 
         $body = $delegate->getParsedBody(); // array|object|null
         $this->postParams = is_array($body) ? $body : [];
+
+        $this->attributes = $delegate->getAttributes();
     }
 
     public function isCli(): bool {
