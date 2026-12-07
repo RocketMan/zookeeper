@@ -107,8 +107,7 @@ The following is an overview of the source code directory structure:
 
             Other noteworthy interfaces in engine:
               • Config - application configuration
-              • Request - current request state
-              • Session - session state
+              • RequestContext - current request and session state
 
             Application components receive the interfaces they
             need through constructor dependency injection.
