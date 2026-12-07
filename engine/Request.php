@@ -277,5 +277,5 @@ interface Request {
      * @param mixed $value attribute value
      * @return static
      */
-     public function withAttribute(string $name, $value): static;
+     public function withAttribute(string $name, mixed $value): static;
 }
