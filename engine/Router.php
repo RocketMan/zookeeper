@@ -30,6 +30,8 @@ class Router {
     public function route(Request $request, array $routes): array {
         $path = $request->getUri()->getPath();
 
+        $attributes = [];
+
         if ($path !== '/') {
             $basePath = dirname(
                 $request->getServerParam(
@@ -39,10 +41,7 @@ class Router {
             );
 
             if ($basePath !== '/') {
-                $request = $request->withAttribute(
-                    'mountpath',
-                    substr($path, 0, strlen($basePath) + 1)
-                );
+                $attributes['mountpath'] = substr($path, 0, strlen($basePath) + 1);
                 $path = substr($path, strlen($basePath));
             }
         }
@@ -53,13 +52,13 @@ class Router {
 
             foreach ($matches as $name => $value)
                 if (is_string($name))
-                    $request = $request->withAttribute($name, $value);
+                    $attributes[$name] = $value;
 
             foreach ($route['attributes'] ?? [] as $name => $value)
-                $request = $request->withAttribute($name, $value);
+                $attributes[$name] = $value;
 
             return [
-                $request,
+                $request->withAttributes($attributes),
                 $route['dispatcher'],
             ];
         }

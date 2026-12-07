@@ -271,11 +271,19 @@ interface Request {
     public function getAttribute(string $key, mixed $default = null): mixed;
 
     /**
-     * return a new instance with the specified attribute
+     * return a new instance with the specified attribute added
      *
      * @param string $name attribute name
      * @param mixed $value attribute value
      * @return static
      */
      public function withAttribute(string $name, mixed $value): static;
+
+    /**
+     * return a new instance with the specified attributes added
+     *
+     * @param array $attributes array of attribute key-value pairs to add
+     * @return static
+     */
+     public function withAttributes(array $attributes): static;
 }

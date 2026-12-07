@@ -239,9 +239,13 @@ class RequestImpl implements Request {
     }
 
     public function withAttribute(string $key, mixed $value): static {
+        return $this->withAttributes([ $key => $value ]);
+    }
+
+    public function withAttributes(array $attributes): static {
         $new = clone $this;
         unset($new->session);
-        $new->attributes[$key] = $value;
+        $new->attributes = array_replace($new->attributes, $attributes);
 
         return $new;
     }
