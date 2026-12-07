@@ -37,7 +37,7 @@ class RequestImpl implements Request {
     protected array $attributes = [];
     protected array $queryParams = [];
     protected array $postParams;
-    protected Session $session;
+    private Session $session;
 
     public function __construct(
         protected Config $config,
@@ -70,11 +70,7 @@ class RequestImpl implements Request {
     }
 
     public function getUri(): UriInterface {
-        // on rewrite, delegate uri has original query string;
-        // we use the final, redirected query string
-        $uri = $this->isCli() ? new Uri('/') : $this->delegate->getUri();
-        $qs = null;////$this->getServerParam('QUERY_STRING');
-        return $qs ? $uri->withQuery($qs) : $uri;
+        return $this->isCli() ? new Uri('/') : $this->delegate->getUri();
     }
 
     public function getClientScheme(): string {
@@ -244,6 +240,7 @@ class RequestImpl implements Request {
 
     public function withAttribute(string $key, mixed $value): static {
         $new = clone $this;
+        unset($new->session);
         $new->attributes[$key] = $value;
 
         return $new;

@@ -25,6 +25,6 @@
 namespace ZK\Engine;
 
 interface RequestContext {
-    public function getRequest(): ?Request;
+    public function getRequest(): Request;
     public function getSession(): Session;
 }

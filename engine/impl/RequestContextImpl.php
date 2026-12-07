@@ -36,15 +36,15 @@ class RequestContextImpl implements RequestContext {
         return $this->requests ? array_pop($this->requests) : null;
     }
 
-    public function getRequest(): ?Request {
-        return $this->requests[count($this->requests) - 1] ?? null;
+    public function getRequest(): Request {
+        $count = count($this->requests);
+        if ($count)
+            return $this->requests[$count - 1];
+
+        throw new \LogicException("no active request");
     }
 
     public function getSession(): Session {
-        $request = $this->getRequest();
-        if ($request)
-            return $request->getSession();
-
-        throw new \LogicException("getSession failed: no active request");
+        return $this->getRequest()->getSession();
     }
 }
