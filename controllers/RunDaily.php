@@ -29,7 +29,7 @@ use ZK\Engine\IArtwork;
 use ZK\Engine\IChart;
 use ZK\Engine\IPlaylist;
 use ZK\Engine\IUser;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 use ZK\UI\UICommon as UI;
 
@@ -42,7 +42,7 @@ class RunDaily implements Controller {
         protected IChart $chartDBO,
         protected IPlaylist $playlistDBO,
         protected IUser $userDBO,
-        protected Session $session,
+        protected RequestContext $requestContext,
     ) {}
     
     public function processRequest() {
@@ -125,7 +125,7 @@ class RunDaily implements Controller {
     }
 
     private function purgeOldSessions() {
-        $ok = $this->session->purgeOldSessions();
+        $ok = $this->requestContext->getSession()->purgeOldSessions();
         echo "Purging old sessions: ".($ok?"OK":"FAILED!")."\n";
     }
 
