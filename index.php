@@ -32,9 +32,9 @@ if(!file_exists(__DIR__."/vendor/autoload.php")) {
 
 require_once __DIR__."/vendor/autoload.php";
 
-use ZK\Engine\Zookeeper;
-
 use GuzzleHttp\Psr7\ServerRequest;
+
+use ZK\Engine\Zookeeper;
 
 $app = new Zookeeper();
 $app->processRequest(ServerRequest::fromGlobals());
