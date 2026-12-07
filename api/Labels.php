@@ -28,7 +28,6 @@ use ZK\Engine\IArtwork;
 use ZK\Engine\IEditor;
 use ZK\Engine\ILibrary;
 use ZK\Engine\IReview;
-use ZK\Engine\Session;
 
 use Enm\JsonApi\Exception\BadRequestException;
 use Enm\JsonApi\Exception\JsonApiException;
@@ -65,7 +64,6 @@ class Labels implements RequestHandlerInterface {
 
     public function __construct(
         protected ClientRequest $request,
-        protected Session $session,
         protected ILibrary $libraryDBO,
         protected IArtwork $imageDBO,
         protected IEditor $editorDBO,
@@ -156,7 +154,7 @@ class Labels implements RequestHandlerInterface {
                 min($request->paginationValue("size"), ApiServer::MAX_LIMIT) :
                 ApiServer::DEFAULT_LIMIT;
 
-        if(!$this->session->isAuth('C'))
+        if(!$this->request->getSession()->isAuth('C'))
             throw new BadRequestException("Operation requires challenge");
 
         $records = $this->libraryDBO->listLabels($op, $key, $limit);
@@ -203,7 +201,7 @@ class Labels implements RequestHandlerInterface {
     }
 
     public function createResource(RequestInterface $request): ResponseInterface {
-        if(!$this->session->isAuth("m"))
+        if(!$this->request->getSession()->isAuth("m"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $lr = $request->requestBody()->data()->first("label");
@@ -224,7 +222,7 @@ class Labels implements RequestHandlerInterface {
     }
 
     public function patchResource(RequestInterface $request): ResponseInterface {
-        if(!$this->session->isAuth("m"))
+        if(!$this->request->getSession()->isAuth("m"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $key = $request->id();
@@ -255,7 +253,7 @@ class Labels implements RequestHandlerInterface {
     }
 
     public function deleteResource(RequestInterface $request): ResponseInterface {
-        if(!$this->session->isAuth("m"))
+        if(!$this->request->getSession()->isAuth("m"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $key = $request->id();

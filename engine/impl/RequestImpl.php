@@ -24,22 +24,24 @@
 
 namespace ZK\Engine;
 
+use DI\FactoryInterface;
 use GuzzleHttp\Psr7\Uri;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Psr\Http\Message\UriInterface;
 
-class RequestImpl implements MutableRequest {
+class RequestImpl implements Request {
     protected ?string $accept;
     protected ?string $locale;
-    protected bool $frozen = false;
     protected array $attributes = [];
     protected array $queryParams = [];
     protected array $postParams;
+    protected Session $session;
 
     public function __construct(
         protected Config $config,
+        protected FactoryInterface $factory,
         protected ServerRequestInterface $delegate,
     ) {
         // alternative to $_GET that does not munge dots in parameter names
@@ -240,19 +242,11 @@ class RequestImpl implements MutableRequest {
         return !strcasecmp($this->getClientLocale(), 'en_US');
     }
 
-    public function freeze(): void {
-        $this->frozen = true;
-    }
+    public function withAttribute(string $key, mixed $value): static {
+        $new = clone $this;
+        $new->attributes[$key] = $value;
 
-    protected function assertNotFrozen(): void {
-        if ($this->frozen)
-            throw new \LogicException("Attempt to modify frozen Request");
-    }
-
-    public function setAttribute(string $key, mixed $value): void {
-        $this->assertNotFrozen();
-
-        $this->attributes[$key] = $value;
+        return $new;
     }
 
     public function hasAttribute(string $key): bool {
@@ -261,5 +255,11 @@ class RequestImpl implements MutableRequest {
 
     public function getAttribute(string $key, mixed $default = null): mixed {
         return $this->attributes[$key] ?? $default;
+    }
+
+    public function getSession(): Session {
+        return $this->session ??= $this->factory->make(SessionImpl::class, [
+            'request' => $this,
+        ]);
     }
 }

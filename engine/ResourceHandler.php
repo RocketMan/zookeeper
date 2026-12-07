@@ -26,7 +26,7 @@ namespace ZK\Engine;
 
 abstract class ResourceHandler implements Dispatcher {
     public function __construct(
-        protected Request $request,
+        protected RequestContext $requestContext,
     ) {}
 
     private function ifNoneMatchMatches(string $header, string $etag): bool {
@@ -61,14 +61,14 @@ abstract class ResourceHandler implements Dispatcher {
     }
 
     private function isNotModified(string $etag, int $mtime): bool {
-        $noneMatch = $this->request->getServerParam('HTTP_IF_NONE_MATCH');
+        $noneMatch = $this->requestContext->getRequest()->getServerParam('HTTP_IF_NONE_MATCH');
 
         // If-None-Match takes precedence over If-Modified-Since.
         if ($noneMatch !== null) {
             return $this->ifNoneMatchMatches($noneMatch, $etag);
         }
 
-        $modifiedSince = $this->request->getServerParam(
+        $modifiedSince = $this->requestContext->getRequest()->getServerParam(
             'HTTP_IF_MODIFIED_SINCE'
         );
 
@@ -90,7 +90,7 @@ abstract class ResourceHandler implements Dispatcher {
      * @return string|null request type (without '.' prefix)
      */
     protected function getType(): ?string {
-        return $this->request->getAttribute('type');
+        return $this->requestContext->getRequest()->getAttribute('type');
     }
 
     /**
@@ -115,7 +115,7 @@ abstract class ResourceHandler implements Dispatcher {
      * @return string|null target path or null if invalid or unmodified
      */
     protected function prepareRequest(): ?string {
-        $basePath = $this->request->getAttribute('basepath');
+        $basePath = $this->requestContext->getRequest()->getAttribute('basepath');
         $home = dirname(__DIR__);
         $path = $home . $basePath;
 

@@ -30,8 +30,7 @@ use ZK\Engine\ILibrary;
 use ZK\Engine\IReview;
 use ZK\Engine\IUser;
 use ZK\Engine\Config;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 use ZK\Engine\Zookeeper;
 
 use ZK\UI\UICommon as UI;
@@ -66,8 +65,7 @@ class Reviews extends MenuItem {
 
     public function __construct(
         protected Config $config,
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected Home $home,
         protected Search $search,
@@ -77,7 +75,7 @@ class Reviews extends MenuItem {
         protected ILibrary $libraryDBO,
         protected IArtwork $imageDBO,
     ) {
-        parent::__construct($session, $templateFactory);
+        parent::__construct($requestContext, $templateFactory);
     }
 
     public function processLocal($action, $subaction) {
@@ -91,7 +89,7 @@ class Reviews extends MenuItem {
 
     public function emitViewDJMain() {
         $viewAll = $this->subaction == "viewDJAll";
-        $isAuthorized = $this->session->isAuth('u');
+        $isAuthorized = $this->requestContext->getSession()->isAuth('u');
 
         // Run the query
         $records = $this->reviewDBO->getActiveReviewers($viewAll, $isAuthorized);
@@ -118,8 +116,8 @@ class Reviews extends MenuItem {
     }
 
     public function reviewsByDJ() {
-        $seq = $this->request->getRequestParam("seq", "");
-        $viewuser = $this->request->getRequestParam("viewuser");
+        $seq = $this->requestContext->getRequest()->getRequestParam("seq", "");
+        $viewuser = $this->requestContext->getRequest()->getRequestParam("viewuser");
         if($seq == "selUser" && $viewuser) {
             $airname = null;
             if(is_numeric($viewuser)) {
@@ -175,8 +173,8 @@ class Reviews extends MenuItem {
     }
 
     public function updateReviewShelf() {
-        $op = $this->request->getRequestParam("op", false);
-        $tag = $this->request->getRequestParam("tag", false);
+        $op = $this->requestContext->getRequest()->getRequestParam("op", false);
+        $tag = $this->requestContext->getRequest()->getRequestParam("tag", false);
         if(!$op || !$tag) {
             http_response_code(400); // bad request
             return;
@@ -184,7 +182,7 @@ class Reviews extends MenuItem {
 
         switch($op) {
         case 'claim':
-            $this->reviewDBO->updateReviewShelf($tag, $this->session->getUser());
+            $this->reviewDBO->updateReviewShelf($tag, $this->requestContext->getSession()->getUser());
             break;
         case 'release':
             // fall through...
@@ -214,8 +212,8 @@ class Reviews extends MenuItem {
     }
 
     public function viewRecentReviews() {
-        $isAuthorized = $this->session->isAuth('u');
-        $author = $isAuthorized && $this->request->getQueryParam('dj', '') == 'Me' ? $this->session->getUser() : '';
+        $isAuthorized = $this->requestContext->getSession()->isAuth('u');
+        $author = $isAuthorized && $this->requestContext->getRequest()->getQueryParam('dj', '') == 'Me' ? $this->requestContext->getSession()->getUser() : '';
 
         $this->setTemplate("review/recent.html");
         $this->extra = "<span class='sub'><b>Reviews Feed:</b></span> <a type='application/rss+xml' href='zkrss.php?feed=reviews&amp;fmt=1'><img src='img/rss.png' alt='rss'></a>";
@@ -258,7 +256,7 @@ class Reviews extends MenuItem {
     }
 
     public function viewReview() {
-        $this->search->withContextFrom($this)->searchByAlbumKey($this->request->getRequestParam("tag", 0));
+        $this->search->withContextFrom($this)->searchByAlbumKey($this->requestContext->getRequest()->getRequestParam("tag", 0));
     }
     
     private function claimReview($tag, $op) {
@@ -278,7 +276,7 @@ class Reviews extends MenuItem {
         $artist = $albums[0]["iscoll"] ? "Various Artists" : $albums[0]["artist"];
         $album = $albums[0]["album"];
 
-        $user = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $this->session->getUser());
+        $user = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $this->requestContext->getSession()->getUser());
         if(!count($user))
             return;
 
@@ -287,7 +285,7 @@ class Reviews extends MenuItem {
         $action = $unclaim ? "has returned" : "is reviewing";
         $verb = $unclaim ? "returned" : "claimed";
 
-        $base = $this->request->getBaseUrl();
+        $base = $this->requestContext->getRequest()->getBaseUrl();
         $title = $this->config->get('station_title');
 
         // compose the message
@@ -352,7 +350,7 @@ class Reviews extends MenuItem {
                         $imageApi->getCachePath($uuid) : null;
 
         // find the review
-        $user = $this->session->getUser();
+        $user = $this->requestContext->getSession()->getUser();
         $reviewApi = $this->reviewDBO;
         $reviews = $reviewApi->getReviews($tag, true, $user, true);
         if(!count($reviews))
@@ -374,7 +372,7 @@ class Reviews extends MenuItem {
         if(preg_match('/(.+?)(?=(\r?\n)[\p{P}\p{S}\s]*\d+[\p{P}\p{S}\d]*\s)/su', $review, $matches) && $matches[1])
             $review = $matches[1];
 
-        $base = $this->request->getBaseUrl();
+        $base = $this->requestContext->getRequest()->getBaseUrl();
         $title = $this->config->get('station_title');
 
         // compose the message
@@ -496,7 +494,7 @@ class Reviews extends MenuItem {
             return;
         }
 
-        $records = $this->reviewDBO->getReviews($tag, false, $this->session->getUser(), true);
+        $records = $this->reviewDBO->getReviews($tag, false, $this->requestContext->getSession()->getUser(), true);
         if(sizeof($records) && ($row = $records[0])) {
             $name = $row["realname"];
     
@@ -533,7 +531,7 @@ class Reviews extends MenuItem {
     
             // Emit the postamble
             $body .= "\r\n\r\n--\r\nPost your music reviews online!\r\n";
-            $body .= $this->config->get('station')." Zookeeper Online:  ".$this->request->getBaseUrl()."\r\n";
+            $body .= $this->config->get('station')." Zookeeper Online:  ".$this->requestContext->getRequest()->getBaseUrl()."\r\n";
     
             // send the mail
             $stat = mail($address, $subject, $body, $headers);
@@ -541,20 +539,20 @@ class Reviews extends MenuItem {
     }
     
     public function editReview() {
-        if(!$this->session->isAuth("u")) {
+        if(!$this->requestContext->getSession()->isAuth("u")) {
             $this->home->withContextFrom($this)->emitHome();
             return;
         }
 
-        $airname = mb_substr(trim($this->request->getRequestParam("airname", '')), 0, IDJ::MAX_AIRNAME_LENGTH);
+        $airname = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("airname", '')), 0, IDJ::MAX_AIRNAME_LENGTH);
 
-        $user = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $this->session->getUser());
+        $user = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $this->requestContext->getSession()->getUser());
         $self = "(" . $user[0]["realname"] . ")";
         $errorMessage = "";
-        $private = $this->request->getRequestParam("private");
-        if ($this->request->getPostParam("validate", false)) {
-            $button = $this->request->getRequestParam("button");
-            $review = mb_substr(trim($this->request->getRequestParam("review")), 0, IReview::MAX_REVIEW_LENGTH);
+        $private = $this->requestContext->getRequest()->getRequestParam("private");
+        if ($this->requestContext->getRequest()->getPostParam("validate", false)) {
+            $button = $this->requestContext->getRequest()->getRequestParam("button");
+            $review = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("review")), 0, IReview::MAX_REVIEW_LENGTH);
 
             if ($button != "edit-delete" && mb_strlen($review) == 0) {
                 $errorMessage = $button == "post-review"
@@ -567,10 +565,10 @@ class Reviews extends MenuItem {
             $aid = null;
             if(!$errorMessage && $airname && strcasecmp($airname, $self)) {
                 $djapi = $this->djDBO;
-                $aid = $djapi->getAirname($airname, $this->session->getUser());
+                $aid = $djapi->getAirname($airname, $this->requestContext->getSession()->getUser());
                 if(!$aid) {
                     // airname does not exist; try to create it
-                    $success = $djapi->insertAirname(mb_substr($airname, 0, IDJ::MAX_AIRNAME_LENGTH), $this->session->getUser());
+                    $success = $djapi->insertAirname(mb_substr($airname, 0, IDJ::MAX_AIRNAME_LENGTH), $this->requestContext->getSession()->getUser());
                     if($success > 0) {
                         // success!
                         $aid = $djapi->lastInsertId();
@@ -585,35 +583,35 @@ class Reviews extends MenuItem {
 
             switch ($button) {
             case "post-review":
-                $this->reviewDBO->deleteReview($this->request->getRequestParam("tag"), $this->session->getUser());
-                $success = $this->reviewDBO->insertReview($this->request->getRequestParam("tag"), $private, $aid, $review, $this->session->getUser());
+                $this->reviewDBO->deleteReview($this->requestContext->getRequest()->getRequestParam("tag"), $this->requestContext->getSession()->getUser());
+                $success = $this->reviewDBO->insertReview($this->requestContext->getRequest()->getRequestParam("tag"), $private, $aid, $review, $this->requestContext->getSession()->getUser());
                 if($success >= 1) {
-                    if($this->request->getRequestParam("noise", false))
-                        $this->postReview($this->request->getRequestParam("tag"));
-                    $this->search->withContextFrom($this)->searchByAlbumKey($this->request->getRequestParam("tag"));
+                    if($this->requestContext->getRequest()->getRequestParam("noise", false))
+                        $this->postReview($this->requestContext->getRequest()->getRequestParam("tag"));
+                    $this->search->withContextFrom($this)->searchByAlbumKey($this->requestContext->getRequest()->getRequestParam("tag"));
                     return;
                 }
                 $errorMessage = "<h4 class='error'>Review not posted.  Try again later.</h4>\n";
                 break;
             case "edit-save":
-                $review = mb_substr(trim($this->request->getRequestParam("review")), 0, IReview::MAX_REVIEW_LENGTH);
-                $success = $this->reviewDBO->updateReview($this->request->getRequestParam("tag"), $private, $aid, $review, $this->session->getUser());
+                $review = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("review")), 0, IReview::MAX_REVIEW_LENGTH);
+                $success = $this->reviewDBO->updateReview($this->requestContext->getRequest()->getRequestParam("tag"), $private, $aid, $review, $this->requestContext->getSession()->getUser());
                 if($success >= 0) {
-                    if($this->request->getRequestParam("noise", false))
-                        $this->postReview($this->request->getRequestParam("tag"));
-                    $this->search->withContextFrom($this)->searchByAlbumKey($this->request->getRequestParam("tag"));
+                    if($this->requestContext->getRequest()->getRequestParam("noise", false))
+                        $this->postReview($this->requestContext->getRequest()->getRequestParam("tag"));
+                    $this->search->withContextFrom($this)->searchByAlbumKey($this->requestContext->getRequest()->getRequestParam("tag"));
                     return;
                 }
                 $errorMessage = "<h4 class='error'>Review not updated.  Try again later.</h4>\n";
                 break;
             case "edit-delete":
-                $reviews = $this->reviewDBO->getReviews($this->request->getRequestParam("tag"), false, $this->session->getUser(), true);
-                $success = $this->reviewDBO->deleteReview($this->request->getRequestParam("tag"), $this->session->getUser());
+                $reviews = $this->reviewDBO->getReviews($this->requestContext->getRequest()->getRequestParam("tag"), false, $this->requestContext->getSession()->getUser(), true);
+                $success = $this->reviewDBO->deleteReview($this->requestContext->getRequest()->getRequestParam("tag"), $this->requestContext->getSession()->getUser());
                 if($success >= 1) {
                     if(count($reviews))
                         $this->unpostReview($reviews[0]['exportid']);
 
-                    $this->search->withContextFrom($this)->searchByAlbumKey($this->request->getRequestParam("tag"));
+                    $this->search->withContextFrom($this)->searchByAlbumKey($this->requestContext->getRequest()->getRequestParam("tag"));
                     return;
                 }
                 $errorMessage = "<h4 class='error'>Delete failed.  Try again later.</h4>\n";
@@ -622,7 +620,7 @@ class Reviews extends MenuItem {
         }
 
         $private = 0;
-        $results = $this->reviewDBO->getReviews($this->request->getRequestParam("tag"), 1, $this->session->getUser(), 1);
+        $results = $this->reviewDBO->getReviews($this->requestContext->getRequest()->getRequestParam("tag"), 1, $this->requestContext->getSession()->getUser(), 1);
         if(sizeof($results)) {
             $saveAirname = $airname;
             extract($results[0]);
@@ -630,10 +628,10 @@ class Reviews extends MenuItem {
                 $airname = $saveAirname;
         }
         
-        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $this->request->getRequestParam("tag"));
+        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $this->requestContext->getRequest()->getRequestParam("tag"));
 
         $airnames = [];
-        $records = $this->djDBO->getAirnames($this->session->getUser());
+        $records = $this->djDBO->getAirnames($this->requestContext->getSession()->getUser());
         while ($row = $records->fetch())
            $airnames[] = $row['airname'];
         $airnames[] = $self;

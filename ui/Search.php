@@ -30,8 +30,7 @@ use ZK\Engine\IChart;
 use ZK\Engine\ILibrary;
 use ZK\Engine\IPlaylist;
 use ZK\Engine\IReview;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 use ZK\UI\UICommon as UI;
 
@@ -58,8 +57,7 @@ class Search extends MenuItem {
 
     public function __construct(
         protected Config $config,
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected ILibrary $libraryDBO,
         protected IArtwork $imageDBO,
@@ -67,15 +65,15 @@ class Search extends MenuItem {
         protected IPlaylist $playlistDBO,
         protected IReview $reviewDBO,
     ) {
-        parent::__construct($session, $templateFactory);
+        parent::__construct($requestContext, $templateFactory);
     }
 
     public function processLocal($action, $subaction) {
-        $text = $this->request->getRequestParam('n');
+        $text = $this->requestContext->getRequest()->getRequestParam('n');
         if($text !== null)
             $this->searchText = stripslashes($text);
 
-        $this->searchType = $this->request->getRequestParam('s', '');
+        $this->searchType = $this->requestContext->getRequest()->getRequestParam('s', '');
         $this->dispatchAction($this->searchType, self::$legacySearchActions);
     }
 
@@ -94,8 +92,8 @@ class Search extends MenuItem {
         $this->addVar("album", $albums[0]);
         $this->addVar("GENRES", ILibrary::GENRES);
         $this->addVar("MEDIA", ILibrary::MEDIA);
-        $this->addVar("DATE_FORMAT_FULL", $this->request->isUsLocale() ? 'M d, Y' : 'd M Y');
-        $this->addVar("DATE_FORMAT_SHORT", $this->request->isUsLocale() ? 'M j' : 'j M');
+        $this->addVar("DATE_FORMAT_FULL", $this->requestContext->getRequest()->isUsLocale() ? 'M d, Y' : 'd M Y');
+        $this->addVar("DATE_FORMAT_SHORT", $this->requestContext->getRequest()->isUsLocale() ? 'M j' : 'j M');
 
         // album art
         $image = $this->imageDBO->getAlbumArt($tag);
@@ -105,10 +103,10 @@ class Search extends MenuItem {
         }
 
         // report missing
-        if($loggedIn = $this->session->isAuth("u")) {
+        if($loggedIn = $this->requestContext->getSession()->isAuth("u")) {
             $urls = $this->config->get('urls');
             if(array_key_exists('report_missing', $urls)) {
-                $url = str_replace('%USERNAME%', UI::URLify($this->session->getDN()), $urls['report_missing']);
+                $url = str_replace('%USERNAME%', UI::URLify($this->requestContext->getSession()->getDN()), $urls['report_missing']);
                 $url = str_replace('%ALBUMTAG%', $tag, $url);
                 $this->addVar("report_missing_url", $url);
             }
@@ -160,7 +158,7 @@ class Search extends MenuItem {
         // tracks
         $tracks = $this->libraryDBO->search($albums[0]['iscoll'] ? ILibrary::COLL_KEY : ILibrary::TRACK_KEY, 0, 200, $tag);
 
-        $isAuth = $this->session->isAuth('u');
+        $isAuth = $this->requestContext->getSession()->isAuth('u');
         $internalLinks = $this->config->get('internal_links');
         $enableExternalLinks = $this->config->get('external_links_enabled');
         foreach($tracks as &$track) {

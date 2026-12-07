@@ -30,7 +30,7 @@ use ZK\Engine\ILibrary;
 use ZK\Engine\IPlaylist;
 use ZK\Engine\PlaylistEntry;
 use ZK\Engine\PlaylistObserver;
-use ZK\Engine\Request;
+use ZK\Engine\RequestContext;
 use ZK\Engine\ServiceConnector;
 use ZK\Engine\Zookeeper;
 
@@ -49,7 +49,7 @@ class ArtworkControl implements Controller {
         protected IArtwork $imageDBO,
         protected ILibrary $libraryDBO,
         protected IPlaylist $playlistDBO,
-        protected Request $request,
+        protected RequestContext $requestContext,
         protected ServiceConnector $service,
     ) {}
 
@@ -200,15 +200,15 @@ class ArtworkControl implements Controller {
             return;
         }
 
-        $this->verbose = $this->request->getRequestParam("verbose", false);
+        $this->verbose = $this->requestContext->getRequest()->getRequestParam("verbose", false);
 
-        switch($this->request->getRequestParam("action", "")) {
+        switch($this->requestContext->getRequest()->getRequestParam("action", "")) {
         case "delete":
-            if($tag = $this->request->getRequestParam("tag")) {
+            if($tag = $this->requestContext->getRequest()->getRequestParam("tag")) {
                 $success = $this->imageDBO->deleteAlbumArt($tag);
                 echo $success ? "Deleted album art\n" : "Album not found\n";
                 break;
-            } else if($artist = $this->request->getRequestParam("artist")) {
+            } else if($artist = $this->requestContext->getRequest()->getRequestParam("artist")) {
                 $success = $this->imageDBO->deleteArtistArt($artist);
                 echo $success ? "Deleted artist art\n" : "Artist not found\n";
                 break;
@@ -216,10 +216,10 @@ class ArtworkControl implements Controller {
             echo "Usage: zk artwork:delete {tag|artist}=id|name\n";
             break;
         case "reload":
-            if($tag = $this->request->getRequestParam("tag")) {
-                $this->reloadAlbum($tag, $this->request->getRequestParam("master", 1), $this->request->getRequestParam("skip", 0));
+            if($tag = $this->requestContext->getRequest()->getRequestParam("tag")) {
+                $this->reloadAlbum($tag, $this->requestContext->getRequest()->getRequestParam("master", 1), $this->requestContext->getRequest()->getRequestParam("skip", 0));
                 break;
-            } else if($list = $this->request->getRequestParam("list")) {
+            } else if($list = $this->requestContext->getRequest()->getRequestParam("list")) {
                 $this->refreshList($list);
                 break;
             }

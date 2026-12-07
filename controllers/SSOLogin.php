@@ -26,8 +26,7 @@ namespace ZK\Controllers;
 
 use ZK\Engine\Config;
 use ZK\Engine\IUser;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 class SSOLogin implements Controller {
     private $action;
@@ -35,14 +34,13 @@ class SSOLogin implements Controller {
 
     public function __construct(
         protected Config $config,
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected IUser $userDBO,
         protected SSOCommon $ssoCommon,
     ) {}
 
     public function processRequest() {
-        $params = $this->request->getQueryParams();
+        $params = $this->requestContext->getRequest()->getQueryParams();
         $state = $params["state"] ?? false;
         if($state) {
             // process assertion
@@ -66,12 +64,12 @@ class SSOLogin implements Controller {
                     "action" => $this->action,
                     "ssoOptions" => $this->ssoOptions
                 ];
-                $target = $this->request->getBaseUrl();
+                $target = $this->requestContext->getRequest()->getBaseUrl();
             }
         } else {
             // check that cookies are enabled
             if($params["checkCookie"] ?? false) {
-                if($this->request->getCookie('testcookie')) {
+                if($this->requestContext->getRequest()->getCookie('testcookie')) {
                     // the cookie test was successful!
 
                     // clear the test cookie
@@ -92,14 +90,14 @@ class SSOLogin implements Controller {
                     ];
 
                     // force account selection on shared local machine
-                    if ($this->request->checkLocal())
+                    if ($this->requestContext->getRequest()->checkLocal())
                         $rq["prompt"] = "select_account";
         
                     $target = $configParams['oauth_auth_uri'];
                 } else {
                     // cookies are not enabled; alert user
                     $rq = [ "action" => "cookiesDisabled" ];
-                    $target = $this->request->getBaseUrl();
+                    $target = $this->requestContext->getRequest()->getBaseUrl();
                 }
             } else if(empty($this->config->get('sso.client_id'))) {
                 // not SSO; redirect to legacy login
@@ -107,7 +105,7 @@ class SSOLogin implements Controller {
                     "action" => "login",
                     "location" => $params["location"] ?? '',
                 ];
-                $target = $this->request->getBaseUrl();
+                $target = $this->requestContext->getRequest()->getBaseUrl();
             } else {
                 // send a test cookie
                 setcookie("testcookie", "testcookie");
@@ -116,12 +114,12 @@ class SSOLogin implements Controller {
                     "checkCookie" => 1,
                     "location" => $params["location"] ?? '',
                 ];
-                $target = $this->request->getBaseUrl();
+                $target = $this->requestContext->getRequest()->getBaseUrl();
             }
         }
         
         // do the redirection
-        $this->request->doHttpRedirect($target, $rq);
+        $this->requestContext->getRequest()->doHttpRedirect($target, $rq);
     }
     
     public function doSSOLogin($params) {

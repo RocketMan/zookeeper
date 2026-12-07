@@ -37,6 +37,7 @@ class Zookeeper {
 
     private Config $engineConfig;
     private Container $container;
+    private RequestContextImpl $requestContext;
 
     public function __construct() {
         $config = new DefaultConfig();
@@ -48,31 +49,37 @@ class Zookeeper {
             $this->engineConfig->get('engine', []),
         ));
 
+        $this->requestContext = new RequestContextImpl();
+
         $builder->addDefinitions([
             Config::class => $config,
             LoggerInterface::class => \DI\factory(fn(LoggerFactory $fact) => $fact->create()),
-            MutableRequest::class => \DI\get(Request::class),
             PDO::class => \DI\factory(fn(PDOFactory $fact) => $fact->create()),
-            ServerRequestInterface::class => fn() => ServerRequest::fromGlobals(),
+            RequestContext::class => $this->requestContext,
+            Zookeeper::class => $this,
         ]);
 
         $this->container = $builder->build();
     }
 
-    public function processRequest() {
-        $request = $this->container->get(MutableRequest::class);
+    public function processRequest(ServerRequestInterface $request) {
+        $request = $this->container->make(RequestImpl::class, [
+            'delegate' => $request,
+        ]);
 
         $router = $this->container->get(
             $this->engineConfig->get('router.class')
         );
 
+        $pushed = false;
+
         try {
-            $route = $router->route(
+            [ $request, $route ] = $router->route(
                 $request,
                 $this->engineConfig->get('router.routes', [])
             );
 
-            $request->freeze();
+            $pushed = $this->requestContext->push($request);
 
             $dispatcher = $this->container->get($route);
             if ($dispatcher instanceof Dispatcher) {
@@ -87,6 +94,9 @@ class Zookeeper {
 
             if (php_sapi_name() === 'cli')
                 fwrite(STDERR, $e->getMessage() . PHP_EOL);
+        } finally {
+            if ($pushed)
+                $this->requestContext->pop();
         }
     }
 }

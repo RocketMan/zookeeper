@@ -35,10 +35,10 @@ class UserImpl extends UserAuthImpl implements IUser {
 
     public function __construct(
         protected Config $config,
-        protected Session $session,
         protected IDJ $djDBO,
         protected LoggerInterface $logger,
         protected PDO $pdo,
+        protected RequestContext $requestContext,
     ) {
         parent::__construct($pdo);
     }

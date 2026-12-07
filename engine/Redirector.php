@@ -28,19 +28,19 @@ use GuzzleHttp\Psr7\Uri;
 
 class Redirector implements Dispatcher {
     public function __construct(
-        protected Request $request,
+        protected RequestContext $requestContext,
     ) {}
 
     public function processRequest(): void {
-        $expr = $this->request->getAttribute('redirect');
+        $expr = $this->requestContext->getRequest()->getAttribute('redirect');
 
         $path = preg_replace_callback(
             '/%([a-zA-Z0-9_]+)%/',
-            fn($matches) => $this->request->getAttribute($matches[1], ''),
+            fn($matches) => $this->requestContext->getRequest()->getAttribute($matches[1], ''),
             $expr,
         );
 
-        $url = new Uri($this->request->getBaseUrl());
+        $url = new Uri($this->requestContext->getRequest()->getBaseUrl());
 
         $qs = strpos($path, '?');
         if ($qs !== false) {
@@ -51,10 +51,10 @@ class Redirector implements Dispatcher {
         $p = $url->getPath();
         $p .= ltrim($path, '/');
 
-        $this->request->doHttpRedirect(
+        $this->requestContext->getRequest()->doHttpRedirect(
             $url->withPath($p)->__toString(),
             [],
-            $this->request->getAttribute('code'),
+            $this->requestContext->getRequest()->getAttribute('code'),
         );
     }
 }

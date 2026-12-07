@@ -24,28 +24,27 @@
 
 namespace ZK\Engine;
 
-/**
- * Mutable counterpart to Request, intended for use by components responsible
- * for preparing the request before application dispatch.
- *
- * Mutations must be completed and the request frozen before dispatch begins.
- * Once frozen, attempts to modify the request throw LogicException.
- *
- * Ordinary application components should depend on Request instead.
- */
-interface MutableRequest extends Request {
-    /**
-     * set request metadata
-     *
-     * @param string $key attribute name
-     * @param mixed $value attribute value
-     */
-    public function setAttribute(string $key, mixed $value): void;
+class RequestContextImpl implements RequestContext {
+    protected array $requests = [];
 
-    /**
-     * freeze Request against further changes
-     *
-     * any attempt to modify Request following freeze raises an exception
-     */
-    public function freeze(): void;
+    public function push(Request $request): static {
+        $this->requests[] = $request;
+        return $this;
+    }
+
+    public function pop(): ?Request {
+        return $this->requests ? array_pop($this->requests) : null;
+    }
+
+    public function getRequest(): ?Request {
+        return $this->requests[count($this->requests) - 1] ?? null;
+    }
+
+    public function getSession(): Session {
+        $request = $this->getRequest();
+        if ($request)
+            return $request->getSession();
+
+        throw new \LogicException("getSession failed: no active request");
+    }
 }

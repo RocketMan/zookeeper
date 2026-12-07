@@ -25,32 +25,30 @@
 namespace ZK\UI;
 
 use ZK\Engine\IUser;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 use ZK\UI\UICommon as UI;
 
 class ChangePass extends MenuItem {
     public function __construct(
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected IUser $userDBO,
     ) {
-        parent::__construct($session, $templateFactory);
+        parent::__construct($requestContext, $templateFactory);
     }
 
     public function processLocal($action, $subaction) {
         $message = "Change Password";
         $form = true;
-        $password = $this->request->getRequestParam("oldPass");
-        if($this->request->getPostParam("validate")) {
-            if($this->userDBO->validatePassword($this->session->getUser(), $password, 0)) {
-                $newPass = $this->request->getRequestParam("newPass");
+        $password = $this->requestContext->getRequest()->getRequestParam("oldPass");
+        if($this->requestContext->getRequest()->getPostParam("validate")) {
+            if($this->userDBO->validatePassword($this->requestContext->getSession()->getUser(), $password, 0)) {
+                $newPass = $this->requestContext->getRequest()->getRequestParam("newPass");
                 if($newPass) {
-                    if($newPass == $this->request->getRequestParam("newPass2")) {
+                    if($newPass == $this->requestContext->getRequest()->getRequestParam("newPass2")) {
                         // Update password
-                        if($this->userDBO->updateUser($this->session->getUser(), $newPass)) {
+                        if($this->userDBO->updateUser($this->requestContext->getSession()->getUser(), $newPass)) {
                             $message = "<B>Your password has been changed.</B>\n";
                             $form = false;
                         } else

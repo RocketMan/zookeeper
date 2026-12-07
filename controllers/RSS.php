@@ -30,8 +30,7 @@ use ZK\Engine\IChart;
 use ZK\Engine\ILibrary;
 use ZK\Engine\IReview;
 use ZK\Engine\PlaylistEntry;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 class RSS extends CommandTarget implements Controller {
     private static $actions = [
@@ -45,22 +44,22 @@ class RSS extends CommandTarget implements Controller {
 
     public function __construct(
         protected TemplateFactoryXML $templateFactory,
-        protected Request $request,
+        protected RequestContext $requestContext,
         protected IArtwork $imageDBO,
         protected IChart $chartDBO,
         protected IReview $reviewDBO,
     ) {}
 
     public function processRequest() {
-        $feed = $this->request->getRequestParam('feed', '');
+        $feed = $this->requestContext->getRequest()->getRequestParam('feed', '');
 
         // major browsers are deprecating xslt support from 2026;
         // provide browsers with html content in lieu of xml+xslt
-        if ($this->request->getClientMediaType() == "text/html") {
+        if ($this->requestContext->getRequest()->getClientMediaType() == "text/html") {
             header("Content-type: text/html; charset=UTF-8");
 
             $this->params['feed'] = $feed;
-            $this->params['uri'] = $this->request->getUri();
+            $this->params['uri'] = $this->requestContext->getRequest()->getUri();
             $template = $this->templateFactory->load('feed-reader.html');
 
             ob_start("ob_gzhandler");
@@ -92,11 +91,11 @@ class RSS extends CommandTarget implements Controller {
     }
     
     public function recentCharts() {
-        $top = $this->request->getRequestParam('top', 30);
-        $weeks = $this->request->getRequestParam('weeks', 10);
+        $top = $this->requestContext->getRequest()->getRequestParam('top', 30);
+        $weeks = $this->requestContext->getRequest()->getRequestParam('weeks', 10);
 
         $this->params['limit'] = $top;
-        $this->params['dateSpec'] = $this->request->isUsLocale() ? 'l, F j, Y' : 'l, j F Y';
+        $this->params['dateSpec'] = $this->requestContext->getRequest()->isUsLocale() ? 'l, F j, Y' : 'l, j F Y';
         $this->params['MEDIA'] = ILibrary::MEDIA;
         $this->params['entry'] = new PlaylistEntry();
         $weeks = $this->chartDBO->getChartDates($weeks)->asArray();
@@ -111,19 +110,19 @@ class RSS extends CommandTarget implements Controller {
     }
     
     public function recentReviews() {
-        $dateSpec = $this->request->isUsLocale() ? 'F j, Y' : 'j F Y';
+        $dateSpec = $this->requestContext->getRequest()->isUsLocale() ? 'F j, Y' : 'j F Y';
         $this->params['dateSpec'] = $dateSpec;
         $this->params['GENRES'] = ILibrary::GENRES;
         $this->params['feeds'][] = 'reviews';
 
-        $limit = $this->request->getRequestParam('limit', 50);
+        $limit = $this->requestContext->getRequest()->getRequestParam('limit', 50);
         $results = $this->reviewDBO->getRecentReviews('', 0, $limit, 0, 1);
         // coalesce albums into one array for artwork injection
         // use foreach, as reference passing does not work with array_map
         $albums = [];
         foreach($results as &$review)
             $albums[] = &$review["album"];
-        $this->imageDBO->injectAlbumArt($albums, $this->request->getBaseUrl());
+        $this->imageDBO->injectAlbumArt($albums, $this->requestContext->getRequest()->getBaseUrl());
         foreach($results as &$row) {
             $row['body'] = $row['review'];
             $row['tracks'] = '';
@@ -160,9 +159,9 @@ class RSS extends CommandTarget implements Controller {
     }
     
     public function recentAdds() {
-        $weeks = $this->request->getRequestParam('weeks', 4);
+        $weeks = $this->requestContext->getRequest()->getRequestParam('weeks', 4);
 
-        $this->params['dateSpec'] = $this->request->isUsLocale() ? 'l, F j, Y' : 'l, j F Y';
+        $this->params['dateSpec'] = $this->requestContext->getRequest()->isUsLocale() ? 'l, F j, Y' : 'l, j F Y';
         $this->params['MEDIA'] = ILibrary::MEDIA;
         $weeks = $this->chartDBO->getAddDates($weeks)->asArray();
         $cats = $this->chartDBO->getCategories();

@@ -31,8 +31,7 @@ use ZK\Engine\IEditor;
 use ZK\Engine\ILibrary;
 use ZK\Engine\PlaylistEntry;
 use ZK\Engine\Config;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 use ZK\Engine\Zookeeper;
 
 use ZK\UI\UICommon as UI;
@@ -165,28 +164,27 @@ class Editor extends MenuItem {
 
     public function __construct(
         protected Config $config,
-        protected Request $request,
-        protected Session $session,
+	protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected DeepStorage $deepStorage,
         protected IEditor $editorDBO,
         protected IArtwork $imageDBO,
         protected ILibrary $libraryDBO,
     ) {
-        parent::__construct($session, $templateFactory);
+        parent::__construct($requestContext, $templateFactory);
     }
 
     public function getSubactions($action): array {
         $subactions = parent::getSubactions($action);
         // remove tagQueue subaction if no tags are queued
-        if(!$this->editorDBO->getNumQueuedTags($this->session->getUser()))
+        if(!$this->editorDBO->getNumQueuedTags($this->requestContext->getSession()->getUser()))
             array_pop($subactions);
         return $subactions;
     }
     
     public function processLocal($action, $subaction) {
         $this->printConfig = $this->config->get('label_printer');
-        if($this->session->isAuth("m")) {
+        if($this->requestContext->getSession()->isAuth("m")) {
             switch($subaction) {
             case "prefill":
                 echo $this->prefillTracks();
@@ -221,7 +219,7 @@ class Editor extends MenuItem {
 
     private function getUrlAutofill() {
         return $this->config->get('external_links_enabled')
-                && $this->session->isAuth("p");
+                && $this->requestContext->getSession()->isAuth("p");
     }
 
     private static function isSpecialEdition($formats) {
@@ -427,7 +425,7 @@ class Editor extends MenuItem {
 
     private function addrInSubnets($addr, $subnets) {
         foreach(is_array($subnets) ? $subnets : [ $subnets ] as $subnet) {
-            if($this->request->addrInSubnet($addr, $subnet))
+            if($this->requestContext->getRequest()->addrInSubnet($addr, $subnet))
                 return true;
         }
         return false;
@@ -438,17 +436,17 @@ class Editor extends MenuItem {
         if(!is_array($printers) || sizeof($printers) < 2)
             return;
 
-        $clientIP = $this->request->getRemoteAddr();
+        $clientIP = $this->requestContext->getRequest()->getRemoteAddr();
 
         $options = "";
         $haveSelected = "";
         foreach($printers as $printer) {
-            $haveSelected |= $selected = !$haveSelected && $this->request->addrInSubnets($clientIP, $printer['preferred'] ?? "0") ? " selected" : "";
+            $haveSelected |= $selected = !$haveSelected && $this->requestContext->getRequest()->addrInSubnets($clientIP, $printer['preferred'] ?? "0") ? " selected" : "";
             $options .= "<option value='".htmlentities($printer['queue'], ENT_QUOTES)."'$selected>".htmlentities($printer['description'], ENT_QUOTES, 'UTF-8');
         }
 
         // unique but irreversible identifier for the user
-        $uuid = md5($this->session->getUser());
+        $uuid = md5($this->requestContext->getSession()->getUser());
 ?>
         <div id="select-printer-dialog" class="zk-popup">
             <div class="zk-popup-content">
@@ -587,20 +585,20 @@ class Editor extends MenuItem {
                      $tag = substr($key, 3);
                      if($_REQUEST["print"] ?? false)
                          $this->printTag($tag);
-                     $this->editorDBO->dequeueTag($tag, $this->session->getUser());
+                     $this->editorDBO->dequeueTag($tag, $this->requestContext->getSession()->getUser());
                      $this->skipVar("tag".$tag);
                  }
               }
               return true;
          }
-         if(!$this->editorDBO->getNumQueuedTags($this->session->getUser())) {
+         if(!$this->editorDBO->getNumQueuedTags($this->requestContext->getSession()->getUser())) {
               echo "  <P>There are no queued tags.</P>\n";
               return;
          }
          echo "<P><B>Tags queued for printing:</B>\n";
          echo "</P>\n";
          echo "    <TABLE BORDER=0>\n      <TR><TH><INPUT NAME=all id='all' TYPE=checkbox></TH><TH ALIGN=RIGHT>Tag&nbsp;&nbsp;</TH><TH ALIGN=left>Artist</TH><TH>&nbsp;</TH><TH ALIGN=left>Album</TH></TR>\n";
-         if($result = $this->editorDBO->getQueuedTags($this->session->getUser())) {
+         if($result = $this->editorDBO->getQueuedTags($this->requestContext->getSession()->getUser())) {
               while($row = $result->fetch()) {
                    echo "      <TR><TD><INPUT NAME=tag".$row["tag"]." TYPE=checkbox".(($_POST["tag".$row["tag"]] ?? '') == "on"?" checked":"")."></TD>";
                    echo "<TD ALIGN=RIGHT>".$row["tag"]."&nbsp;&nbsp;</TD><TD>".htmlentities($row["artist"])."</TD><TD></TD><TD>".htmlentities($row["album"])."</TD></TR>\n";
@@ -617,7 +615,7 @@ class Editor extends MenuItem {
              echo "       <INPUT TYPE=submit CLASS=submit NAME=print id='print' VALUE=\" Print \">&nbsp;&nbsp;&nbsp;\n";
          if(in_array('pdf', $this->printConfig['print_methods']))
              echo "       <INPUT TYPE=submit CLASS=submit NAME=printToPDF id='printToPDF' VALUE=\" Print To PDF &gt; \">\n";
-             echo "       <INPUT TYPE=hidden id='local' VALUE='". ($this->session->isLocal()?"1":"0") ."'>\n";
+             echo "       <INPUT TYPE=hidden id='local' VALUE='". ($this->requestContext->getSession()->isLocal()?"1":"0") ."'>\n";
          echo "    </P>\n"; ?>
     <?php
     }
@@ -711,7 +709,7 @@ class Editor extends MenuItem {
                 $selCount = $_REQUEST["selcount"];
                 foreach(explode(",", $_REQUEST["seltags"]) as $tag)
                     if($selCount-- > 0)
-                        $this->editorDBO->dequeueTag($tag, $this->session->getUser());
+                        $this->editorDBO->dequeueTag($tag, $this->requestContext->getSession()->getUser());
                     else
                         $this->emitHidden("tag".$tag, "on");
             }
@@ -928,7 +926,7 @@ class Editor extends MenuItem {
     }
     
     private function emitHidden($name, $value) {
-        $post = $this->request->getMethod() == "POST";
+        $post = $this->requestContext->getRequest()->getMethod() == "POST";
     
         if($post)
             $_POST[$name] = $value;
@@ -937,7 +935,7 @@ class Editor extends MenuItem {
     }
     
     private function emitVars() {
-        $post = $this->request->getMethod() == "POST";
+        $post = $this->requestContext->getRequest()->getMethod() == "POST";
     
         foreach($post?$_POST:$_GET as $key => $value)
             if(!array_key_exists($key, $this->emitted))
@@ -945,7 +943,7 @@ class Editor extends MenuItem {
     }
 
     private function insertUpdateAlbum() {
-        if($this->request->getMethod() != 'POST')
+        if($this->requestContext->getRequest()->getMethod() != 'POST')
             return false;
 
         $album = $this->getAlbum();
@@ -1003,7 +1001,7 @@ class Editor extends MenuItem {
     }
 
     private function insertUpdateLabel() {
-        if($this->request->getMethod() != 'POST')
+        if($this->requestContext->getRequest()->getMethod() != 'POST')
             return false;
 
         $label = $this->getLabel();
@@ -1563,13 +1561,13 @@ class Editor extends MenuItem {
     private function enqueueTag($tag) {
         if(!empty($this->printConfig['print_methods'])) {
             // Enqueue tag for later printing
-            $this->editorDBO->enqueueTag($tag, $this->session->getUser());
+            $this->editorDBO->enqueueTag($tag, $this->requestContext->getSession()->getUser());
             $this->tagPrinted = -1;
         }
     }
 
     private function canPrintLocal() {
-        return $this->session->isLocal() &&
+        return $this->requestContext->getSession()->isLocal() &&
                     in_array('lpr', $this->printConfig['print_methods']);
     }
     
@@ -1585,7 +1583,7 @@ class Editor extends MenuItem {
 
         $template = $info('use_template');
         if($template) {
-            $inst = urlencode($this->request->getBaseUrl());
+            $inst = urlencode($this->requestContext->getRequest()->getBaseUrl());
             $pdf = popen(dirname(__DIR__) .
                                   "/zk print form=$template tags=$tag inst=$inst", "r");
             $output = stream_get_contents($pdf);

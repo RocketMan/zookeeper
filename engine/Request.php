@@ -269,4 +269,13 @@ interface Request {
      * @return mixed metadata
      */
     public function getAttribute(string $key, mixed $default = null): mixed;
+
+    /**
+     * return a new instance with the specified attribute
+     *
+     * @param string $name attribute name
+     * @param mixed $value attribute value
+     * @return static
+     */
+     public function withAttribute(string $name, $value): static;
 }

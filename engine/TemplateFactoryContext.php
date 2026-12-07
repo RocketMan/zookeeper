@@ -28,15 +28,15 @@ use Psr\Log\LoggerInterface;
 
 class SafeSession {
     public function __construct(
-        private Session $session,
+        private RequestContext $requestContext,
     ) {}
 
-    public function getDN() { return $this->session->getDN(); }
-    public function getUser() { return $this->session->getUser(); }
+    public function getDN() { return $this->requestContext->getSession()->getDN(); }
+    public function getUser() { return $this->requestContext->getSession()->getUser(); }
     public function isUser($user) { return !strcasecmp($this->getUser() ?? '', $user); }
 
     public function isAuth($mode) {
-        return $this->session->isAuth($mode);
+        return $this->requestContext->getSession()->isAuth($mode);
     }
 }
 

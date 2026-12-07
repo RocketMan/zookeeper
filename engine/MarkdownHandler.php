@@ -31,9 +31,9 @@ class MarkdownHandler extends ResourceHandler {
 
     public function __construct(
         private GithubFlavoredMarkdownConverter $markdownConverter,
-        Request $request,
+        RequestContext $requestContext,
     ) {
-        parent::__construct($request);
+        parent::__construct($requestContext);
     }
 
     public function processRequest(): void {
@@ -44,17 +44,17 @@ class MarkdownHandler extends ResourceHandler {
         header("Content-Type: text/html; charset=UTF-8");
 
         // for HEAD requests, there is nothing more to do
-        if ($this->request->getMethod() == "HEAD")
+        if ($this->requestContext->getRequest()->getMethod() == "HEAD")
             return;
 
-        $stylesheet = $this->request->getAppBasePath()
+        $stylesheet = $this->requestContext->getRequest()->getAppBasePath()
                         . Decorator::decorateAsset(self::STYLESHEET);
 
         ob_start("ob_gzhandler");
 
         echo "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n";
         echo "<link rel=\"stylesheet\" href=\"$stylesheet\">\n";
-        echo "<title>" . basename($this->request->getUri()) . "</title>\n";
+        echo "<title>" . basename($this->requestContext->getRequest()->getUri()) . "</title>\n";
         echo "</head>\n<body>\n<div class='box'>\n";
         echo $this->markdownConverter->convert(file_get_contents($target));
         echo "</div>\n</body>\n</html>\n";

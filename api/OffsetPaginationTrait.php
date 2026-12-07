@@ -57,7 +57,7 @@ trait OffsetPaginationTrait {
             return $result;
 
         // require authentication to prevent scraping of artwork
-        if($flags & Albums::LINKS_ARTWORK && $this->session->isAuth("u"))
+        if($flags & Albums::LINKS_ARTWORK && $this->request->getSession()->isAuth("u"))
             $this->imageDBO->injectAlbumArt($records, $this->request->getAppBasePath());
 
         foreach($records as $record) {
@@ -166,7 +166,7 @@ trait OffsetPaginationTrait {
 
         if($ops[0] == ILibrary::ALBUM_LOCATION) {
             // require authentication to prevent database scraping
-            if(!$this->session->isAuth("u"))
+            if(!$this->request->getSession()->isAuth("u"))
                 throw new UnauthorizedRequestException("Operation requires authentication");
             $locations = array_values(ILibrary::LOCATIONS);
             $locationMap = array_combine(
@@ -197,7 +197,7 @@ trait OffsetPaginationTrait {
             [$total, $records] = $this->$ops($request, $type, $key, $offset, $limit);
             $ops = [ -1, null ];
         } else if($ops[1]) {
-            if (!$this->session->isAuth('C'))
+            if (!$this->request->getSession()->isAuth('C'))
                 throw new BadRequestException("Operation requires challenge");
             [$total, $retval] = $this->libraryDBO->searchFullText($ops[1], $key, $limit, $offset);
             $records = $total ? $retval[0]["result"] : [];
@@ -205,7 +205,7 @@ trait OffsetPaginationTrait {
             if($offset >= $total)
                 $offset = 0;
         } else {
-            if (str_ends_with($key, '*') && !$this->session->isAuth('C'))
+            if (str_ends_with($key, '*') && !$this->request->getSession()->isAuth('C'))
                 throw new BadRequestException("Operation requires challenge");
 
             $total = (int)$this->libraryDBO->searchPos($ops[0], $offset, -1, $key);

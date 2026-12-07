@@ -4,12 +4,12 @@ namespace ZK\Engine;
 
 class Formatter {
     public function __construct(
-        protected Request $request,
+        protected RequestContext $requestContext,
     ) {}
 
     private function hourToLocale(string $hour, bool $full = false): string {
         // account for legacy, free-format time encoding
-        if(!is_numeric($hour) || !$this->request->isUsLocale())
+        if(!is_numeric($hour) || !$this->requestContext->getRequest()->isUsLocale())
             return $hour;
 
         $h = (int)floor($hour/100);
@@ -45,7 +45,7 @@ class Formatter {
         if ($time == null || $time == '') {
             return '';
         } else {
-            $dateSpec = $this->request->isUsLocale() ? 'D M d, Y ' : 'D d M Y ';
+            $dateSpec = $this->requestContext->getRequest()->isUsLocale() ? 'D M d, Y ' : 'D d M Y ';
             return date($dateSpec, strtotime($time));
         }
     }

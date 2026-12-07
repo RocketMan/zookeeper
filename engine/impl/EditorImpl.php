@@ -35,12 +35,12 @@ class EditorImpl extends DBO implements IEditor {
 
     public function __construct(
         protected Config $config,
-        protected Session $session,
         protected IArtwork $imageDBO,
         protected ILibrary $libraryDBO,
         protected LoggerInterface $logger,
         protected PDO $pdo,
         protected PDOFactory $pdoFactory,
+        protected RequestContext $requestContext,
     ) {
         parent::__construct($pdo);
     }
@@ -75,7 +75,7 @@ class EditorImpl extends DBO implements IEditor {
             break;
         case ILibrary::LOCATION_IN_REVIEW:
             $oa = $album['tag'] ? $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $album['tag']) : [];
-            $album['bin'] = count($oa) && $oa[0]['location'] == ILibrary::LOCATION_IN_REVIEW ? $oa[0]['bin'] : $this->session->getUser();
+            $album['bin'] = count($oa) && $oa[0]['location'] == ILibrary::LOCATION_IN_REVIEW ? $oa[0]['bin'] : $this->requestContext->getSession()->getUser();
             break;
         default:
             $album['bin'] = '';

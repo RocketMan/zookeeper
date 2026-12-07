@@ -27,8 +27,6 @@ namespace ZK\API;
 use ZK\Engine\IArtwork;
 use ZK\Engine\ILibrary;
 use ZK\Engine\IReview;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
 
 use Enm\JsonApi\Exception\BadRequestException;
 use Enm\JsonApi\Model\Document\Document;
@@ -54,8 +52,7 @@ class UnifiedSearch implements RequestHandlerInterface {
     use NoResourceModificationTrait;
 
     public function __construct(
-        protected Request $request,
-        protected Session $session,
+        protected ClientRequest $request,
         protected Albums $albums,
         protected Labels $labels,
         protected Playlists $playlists,
@@ -76,7 +73,7 @@ class UnifiedSearch implements RequestHandlerInterface {
         } else
             throw new BadRequestException("Must specify filter.  May be one of: *");
 
-        if(!$this->session->isAuth('C'))
+        if(!$this->request->getSession()->isAuth('C'))
             throw new BadRequestException("Operation requires challenge");
 
         $limit = $request->hasPagination("size") ?

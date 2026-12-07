@@ -161,7 +161,7 @@ class LibraryImpl extends DBO implements ILibrary {
     public function __construct(
         protected Config $config,
         protected LoggerInterface $logger,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected PDO $pdo,
     ) {
         parent::__construct($pdo);
@@ -312,7 +312,7 @@ class LibraryImpl extends DBO implements ILibrary {
             $query .= is_numeric($search) ?
                      ($search ? "WHERE r.airname = ? " : "WHERE ? = 0 ") :
                      "WHERE r.user = ? AND r.airname IS NULL ";
-            if(!$this->session->isAuth("u"))
+            if(!$this->requestContext->getSession()->isAuth("u"))
                 $query .= "AND r.private = 0 ";
             $query .= self::orderBy($sortBy);
             $query .= "LIMIT ?, ?";
@@ -935,7 +935,7 @@ class LibraryImpl extends DBO implements ILibrary {
 
     public function searchFullText($type, $key, $size, $offset) {
         $retVal = array();
-        $loggedIn = $this->session->isAuth("u");
+        $loggedIn = $this->requestContext->getSession()->isAuth("u");
 
         // nothing to return if search is null or trivial
         if(!$key ||

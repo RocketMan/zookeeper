@@ -28,7 +28,6 @@ use ZK\Engine\IArtwork;
 use ZK\Engine\IEditor;
 use ZK\Engine\ILibrary;
 use ZK\Engine\IReview;
-use ZK\Engine\Session;
 
 use Enm\JsonApi\Exception\BadRequestException;
 use Enm\JsonApi\Exception\ResourceNotFoundException;
@@ -123,7 +122,6 @@ class Albums implements RequestHandlerInterface {
 
     public function __construct(
         protected ClientRequest $request,
-        protected Session $session,
         protected Labels $labels,
         protected ILibrary $libraryDBO,
         protected IArtwork $imageDBO,
@@ -199,10 +197,10 @@ class Albums implements RequestHandlerInterface {
         // review body retrieval is expensive, so unless
         // it will appear in the response, we avoid it.
         if($flags & self::LINKS_REVIEWS)
-            $this->libraryDBO->linkReviews($records, $this->session->isAuth("u"), $flags & self::LINKS_REVIEWS_WITH_BODY);
+            $this->libraryDBO->linkReviews($records, $this->request->getSession()->isAuth("u"), $flags & self::LINKS_REVIEWS_WITH_BODY);
 
         // require authentication to prevent scraping of artwork
-        if($flags & self::LINKS_ARTWORK && $this->session->isAuth("u"))
+        if($flags & self::LINKS_ARTWORK && $this->request->getSession()->isAuth("u"))
             $this->imageDBO->injectAlbumArt($records, $this->request->getAppBasePath());
 
         foreach($records as $record) {
@@ -296,7 +294,7 @@ class Albums implements RequestHandlerInterface {
             $relation->links()->set(new Link("related", $this->request->getBaseUrl(Albums::class)."album/{$record["tag"]}/reviews"));
             $resource->relationships()->set($relation);
             if($flags & Albums::LINKS_REVIEWS_WITH_BODY) {
-                $review = $this->reviewDBO->getReviews($record["id"], 1, "", $this->session->isAuth("u"), 1)[0];
+                $review = $this->reviewDBO->getReviews($record["id"], 1, "", $this->request->getSession()->isAuth("u"), 1)[0];
                 $res = Reviews::fromRecord($review, $this->request->getBaseUrl(Reviews::class));
             } else
                 $res = new JsonResource("review", $record["id"]);
@@ -316,9 +314,9 @@ class Albums implements RequestHandlerInterface {
 
     public function fetchResource(RequestInterface $request): ResponseInterface {
         $id = $request->id();
-        $printq = $id == "printq" && $this->session->isAuth("m");
+        $printq = $id == "printq" && $this->request->getSession()->isAuth("m");
         $albums = $printq ?
-            $this->editorDBO->getQueuedTags($this->session->getUser())->asArray() :
+            $this->editorDBO->getQueuedTags($this->request->getSession()->getUser())->asArray() :
             $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $id);
         if(sizeof($albums) == 0 && !$printq)
             throw new ResourceNotFoundException("album", $request->id());
@@ -362,7 +360,7 @@ class Albums implements RequestHandlerInterface {
                 min($request->paginationValue("size"), ApiServer::MAX_LIMIT) :
                 ApiServer::DEFAULT_LIMIT;
 
-        if(!$this->session->isAuth('C'))
+        if(!$this->request->getSession()->isAuth('C'))
             throw new BadRequestException("Operation requires challenge");
 
         $records = $this->libraryDBO->listAlbums($op, $key, $limit);
@@ -458,7 +456,7 @@ class Albums implements RequestHandlerInterface {
     }
 
     public function createResource(RequestInterface $request): ResponseInterface {
-        if(!$this->session->isAuth("m"))
+        if(!$this->request->getSession()->isAuth("m"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $album = $request->requestBody()->data()->first("album");
@@ -511,7 +509,7 @@ class Albums implements RequestHandlerInterface {
     }
 
     public function patchResource(RequestInterface $request): ResponseInterface {
-        if(!$this->session->isAuth("m"))
+        if(!$this->request->getSession()->isAuth("m"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $key = $request->id();
@@ -538,7 +536,7 @@ class Albums implements RequestHandlerInterface {
     }
 
     public function deleteResource(RequestInterface $request): ResponseInterface {
-        if(!$this->session->isAuth("m"))
+        if(!$this->request->getSession()->isAuth("m"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $key = $request->id();
@@ -551,11 +549,11 @@ class Albums implements RequestHandlerInterface {
     }
 
     public function addRelatedResources(RequestInterface $request): ResponseInterface {
-        if($request->relationship() != "printq" || !$this->session->isAuth("m"))
+        if($request->relationship() != "printq" || !$this->request->getSession()->isAuth("m"))
             throw new BadRequestException('You are not allowed to modify the relationship ' . $request->relationship());
 
         $tag = $request->id();
-        $user = $this->session->getUser();
+        $user = $this->request->getSession()->getUser();
         if($this->editorDBO->enqueueTag($tag, $user))
             return new EmptyResponse();
 
@@ -563,11 +561,11 @@ class Albums implements RequestHandlerInterface {
     }
 
     public function removeRelatedResources(RequestInterface $request): ResponseInterface {
-        if($request->relationship() != "printq" || !$this->session->isAuth("m"))
+        if($request->relationship() != "printq" || !$this->request->getSession()->isAuth("m"))
             throw new BadRequestException('You are not allowed to modify the relationship ' . $request->relationship());
 
         $tag = $request->id();
-        if($this->editorDBO->dequeueTag($tag, $this->session->getUser()))
+        if($this->editorDBO->dequeueTag($tag, $this->request->getSession()->getUser()))
             return new EmptyResponse();
 
         throw new \Exception("dequeue failed");
@@ -577,7 +575,7 @@ class Albums implements RequestHandlerInterface {
         if($request->relationship() != "label")
             throw new BadRequestException('You are not allowed to modify the relationship ' . $request->relationship());
 
-        if(!$this->session->isAuth("m"))
+        if(!$this->request->getSession()->isAuth("m"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $pubkey = $request->requestBody()->data()->first("label")->id();

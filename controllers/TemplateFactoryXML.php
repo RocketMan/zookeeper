@@ -24,7 +24,7 @@
 
 namespace ZK\Controllers;
 
-use ZK\Engine\Request;
+use ZK\Engine\RequestContext;
 use ZK\Engine\TemplateFactory;
 use ZK\Engine\TemplateFactoryContext;
 use ZK\Engine\Zookeeper;
@@ -34,8 +34,8 @@ class TemplateFactoryXML extends TemplateFactory {
      * @param string $default default escaper (optional; default 'xml')
      */
     public function __construct(
+        RequestContext $requestContext,
         TemplateFactoryContext $context,
-        Request $request,
         string $default = 'xml',
     ) {
         parent::__construct(__DIR__ . '/templates', $context);
@@ -62,7 +62,7 @@ class TemplateFactoryXML extends TemplateFactory {
         });
         $escaper->setDefaultStrategy($default);
 
-        $this->app->baseUrl = $request->getBaseUrl();
+        $this->app->baseUrl = $requestContext->getRequest()->getBaseUrl();
         $this->app->UA = Zookeeper::UA;
     }
 }

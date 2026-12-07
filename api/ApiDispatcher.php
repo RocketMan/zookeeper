@@ -25,7 +25,7 @@
 namespace ZK\API;
 
 use ZK\Engine\Dispatcher;
-use ZK\Engine\Request;
+use ZK\Engine\RequestContext;
 use ZK\Engine\Zookeeper;
 
 use DI\Container;
@@ -38,15 +38,15 @@ class ApiDispatcher implements Dispatcher {
     public function __construct(
         protected LazyApiConfig $config,
         protected Container $container,
-        protected Request $request,
+        protected RequestContext $requestContext,
     ) {}
 
     protected function isPreflight() {
-        $preflight = $this->request->getMethod() == "OPTIONS";
+        $preflight = $this->requestContext->getRequest()->getMethod() == "OPTIONS";
         if ($preflight)
             http_response_code(204); // 204 No Content
 
-        $origin = $this->request->getServerParam('HTTP_ORIGIN');
+        $origin = $this->requestContext->getRequest()->getServerParam('HTTP_ORIGIN');
         if ($origin) {
             foreach ($this->config->getAppConfig()->get('allowed_domains') as $domain) {
                 if (preg_match("/" . preg_quote($domain) . "$/", $origin)) {
@@ -76,13 +76,13 @@ class ApiDispatcher implements Dispatcher {
         try {
             // Construct the uri prefix manually, as Request's api prefix
             // removal is broken for multilevel prefixes.
-            $uri = $this->request->getAttribute('path')
-                    . '?' . $this->request->getUri()->getQuery();
+            $uri = $this->requestContext->getRequest()->getAttribute('path')
+                    . '?' . $this->requestContext->getRequest()->getUri()->getQuery();
 
             $request = new ApiRequest(
-                $this->request->getMethod(),
+                $this->requestContext->getRequest()->getMethod(),
                 new Uri($uri),
-                $apiServer->createRequestBody($this->request->getBody()),
+                $apiServer->createRequestBody($this->requestContext->getRequest()->getBody()),
                 null);
 
             $response = $apiServer->handleRequest($request);

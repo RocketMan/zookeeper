@@ -47,7 +47,7 @@ trait AuditTrait {
         $banner = implode(' | ', [
             $this->getAdvisoryLockName($id),
             strtoupper($op->name),
-            $this->session->getDN(),
+            $this->requestContext->getSession()->getDN(),
             $message ?? ''
         ]);
 

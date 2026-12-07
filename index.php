@@ -34,5 +34,7 @@ require_once __DIR__."/vendor/autoload.php";
 
 use ZK\Engine\Zookeeper;
 
+use GuzzleHttp\Psr7\ServerRequest;
+
 $app = new Zookeeper();
-$app->processRequest();
+$app->processRequest(ServerRequest::fromGlobals());

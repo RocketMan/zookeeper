@@ -25,7 +25,7 @@
 namespace ZK\UI;
 
 use ZK\Controllers\CommandTarget;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 abstract class MenuItem extends CommandTarget {
     protected array $subactions = [];
@@ -42,7 +42,7 @@ abstract class MenuItem extends CommandTarget {
     public function getTertiary() { return $this->tertiary; }
 
     public function __construct(
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
     ) {}
 
@@ -80,7 +80,7 @@ abstract class MenuItem extends CommandTarget {
         $subactions = $this->getSubactions($action);
         foreach($subactions as $item) {
             $entry = new MenuEntry($item);
-            if($entry->label && $this->session->isAuth($entry->access)) {
+            if($entry->label && $this->requestContext->getSession()->isAuth($entry->access)) {
                 $subactionLen = strlen($entry->action);
                 $selected = $subactionLen ?
                     substr($subaction, 0, $subactionLen) == $entry->action :
@@ -116,7 +116,7 @@ abstract class MenuItem extends CommandTarget {
             $selected = $subactionLen ?
                 substr($subaction, 0, $subactionLen) == $entry->action :
                 $subaction == $entry->action;
-            if($selected && $this->session->isAuth($entry->access)) {
+            if($selected && $this->requestContext->getSession()->isAuth($entry->access)) {
                 if($subaction == $entry->action) {
                     $this->{$entry->implementation}();
                     $processed = 1;

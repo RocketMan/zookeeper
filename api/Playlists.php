@@ -34,7 +34,6 @@ use ZK\Engine\PlaylistEntry;
 use ZK\Engine\PlaylistEntryFactory;
 use ZK\Engine\PlaylistObserver;
 use ZK\Engine\ServiceConnector;
-use ZK\Engine\Session;
 
 use ZK\UI\PlaylistBuilder;
 
@@ -84,7 +83,6 @@ class Playlists implements RequestHandlerInterface {
         protected PlaylistBuilder $playlistBuilder,
         protected PlaylistEntryFactory $playlistEntryFactory,
         protected ServiceConnector $service,
-        protected Session $session,
         protected Albums $albums,
         protected Labels $labels,
         protected ILibrary $libraryDBO,
@@ -118,14 +116,14 @@ class Playlists implements RequestHandlerInterface {
                 if(!$row)
                     throw new ResourceNotFoundException("show", $key);
                 $row["list"] = $key;
-                $published = $row['airname'] || $row['dj'] == $this->session->getUser();
+                $published = $row['airname'] || $row['dj'] == $this->request->getSession()->getUser();
                 if($published)
                     $result[] = $row;
             }
             break;
         case "user":
             if(!$key || $key == "self")
-                $key = $this->session->getUser();
+                $key = $this->request->getSession()->getUser();
             if(!$key)
                 throw new \InvalidArgumentException("Must supply value for user filter");
             if($request->hasFilter("deleted") &&
@@ -339,7 +337,7 @@ class Playlists implements RequestHandlerInterface {
             throw new ResourceNotFoundException("show", $key);
 
         // unpublished playlists are visible to owner only
-        if(!$row["airname"] && $row["dj"] != $this->session->getUser())
+        if(!$row["airname"] && $row["dj"] != $this->request->getSession()->getUser())
             throw new ResourceNotFoundException("show", $key);
 
         $row["list"] = $key;
@@ -394,7 +392,7 @@ class Playlists implements RequestHandlerInterface {
             throw new ResourceNotFoundException("show", $id);
 
         // unpublished playlists are visible to owner only
-        if(!$list["airname"] && $list["dj"] != $this->session->getUser())
+        if(!$list["airname"] && $list["dj"] != $this->request->getSession()->getUser())
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $relations = new ResourceCollection();
@@ -484,12 +482,12 @@ class Playlists implements RequestHandlerInterface {
     }
 
     private function validateUsualSlot($date, $time) {
-        if(!$this->playlistDBO->checkUsualSlot($date, $time, $this->session->getUser()))
+        if(!$this->playlistDBO->checkUsualSlot($date, $time, $this->request->getSession()->getUser()))
             throw new HttpException(422, 'Unusual Date and Time');
     }
 
     public function createResource(RequestInterface $request): ResponseInterface {
-        $session = $this->session;
+        $session = $this->request->getSession();
         if(!$session->isAuth("u"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
@@ -642,7 +640,7 @@ class Playlists implements RequestHandlerInterface {
     }
 
     public function patchResource(RequestInterface $request): ResponseInterface {
-        $session = $this->session;
+        $session = $this->request->getSession();
         if(!$session->isAuth("u"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
@@ -730,7 +728,7 @@ class Playlists implements RequestHandlerInterface {
     }
 
     public function deleteResource(RequestInterface $request): ResponseInterface {
-        if(!$this->session->isAuth("u"))
+        if(!$this->request->getSession()->isAuth("u"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $key = $request->id();
@@ -741,7 +739,7 @@ class Playlists implements RequestHandlerInterface {
         if(!$list || $this->playlistDBO->isListDeleted($key))
             throw new ResourceNotFoundException("show", $key);
 
-        if($list['dj'] != $this->session->getUser())
+        if($list['dj'] != $this->request->getSession()->getUser())
             throw new NotAllowedException("not owner");
     
         $this->playlistDBO->deletePlaylist($key);
@@ -781,7 +779,7 @@ class Playlists implements RequestHandlerInterface {
             throw new BadRequestException('You are not allowed to modify the relationship ' . $request->relationship());
         }
 
-        if(!$this->session->isAuth("u"))
+        if(!$this->request->getSession()->isAuth("u"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $key = $request->id();
@@ -792,7 +790,7 @@ class Playlists implements RequestHandlerInterface {
         if(!$list || $this->playlistDBO->isListDeleted($key))
             throw new ResourceNotFoundException("show", $key);
 
-        if($list['dj'] != $this->session->getUser())
+        if($list['dj'] != $this->request->getSession()->getUser())
             throw new NotAllowedException("not owner");
 
         $event = $request->requestBody()->data()->first("event");
@@ -921,7 +919,7 @@ class Playlists implements RequestHandlerInterface {
             throw new BadRequestException('You are not allowed to modify the relationship ' . $request->relationship());
         }
 
-        if(!$this->session->isAuth("u"))
+        if(!$this->request->getSession()->isAuth("u"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $key = $request->id();
@@ -932,7 +930,7 @@ class Playlists implements RequestHandlerInterface {
         if(!$list || $this->playlistDBO->isListDeleted($key))
             throw new ResourceNotFoundException("show", $key);
 
-        if($list['dj'] != $this->session->getUser())
+        if($list['dj'] != $this->request->getSession()->getUser())
             throw new NotAllowedException("not owner");
 
         $event = $request->requestBody()->data()->first("event");
@@ -1032,7 +1030,7 @@ class Playlists implements RequestHandlerInterface {
             throw new BadRequestException('You are not allowed to modify the relationship ' . $request->relationship());
         }
 
-        if(!$this->session->isAuth("u"))
+        if(!$this->request->getSession()->isAuth("u"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $key = $request->id();
@@ -1043,7 +1041,7 @@ class Playlists implements RequestHandlerInterface {
         if(!$list || $this->playlistDBO->isListDeleted($key))
             throw new ResourceNotFoundException("show", $key);
 
-        if($list['dj'] != $this->session->getUser())
+        if($list['dj'] != $this->request->getSession()->getUser())
             throw new NotAllowedException("not owner");
 
         $event = $request->requestBody()->data()->first("event");

@@ -30,7 +30,7 @@ use ZK\Engine\IArtwork;
 use ZK\Engine\ILibrary;
 use ZK\Engine\IPlaylist;
 use ZK\Engine\Config;
-use ZK\Engine\Request;
+use ZK\Engine\RequestContext;
 use ZK\Engine\Zookeeper;
 
 use DI\ContainerBuilder;
@@ -127,7 +127,7 @@ class ServiceDriver extends CommandTarget implements Controller {
         protected ILibrary $libraryDBO,
         protected Config $config,
         protected LoggerInterface $logger,
-        protected Request $request,
+        protected RequestContext $requestContext,
     ) {}
 
     /**
@@ -333,8 +333,8 @@ class ServiceDriver extends CommandTarget implements Controller {
     }
 
     public function injectImageData() {
-        $msg = $this->request->getPostParam('msg', '{}');
-        $sig = $this->request->getPostParam('sig', '{}');
+        $msg = $this->requestContext->getRequest()->getPostParam('msg', '{}');
+        $sig = $this->requestContext->getRequest()->getPostParam('sig', '{}');
 
         if($this->discogs &&
                 NowAiringServer::validateSig($msg, $sig, $this->secret)) {
@@ -418,7 +418,7 @@ class ServiceDriver extends CommandTarget implements Controller {
 
         if(php_sapi_name() != "cli") {
             $this->setupDiscogs();
-            $this->processLocal($this->request->getRoutingParam('action'), null);
+            $this->processLocal($this->requestContext->getRequest()->getRoutingParam('action'), null);
             return;
         }
 

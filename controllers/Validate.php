@@ -29,8 +29,7 @@ use ZK\Engine\IDJ;
 use ZK\Engine\IPlaylist;
 use ZK\Engine\IUser;
 use ZK\Engine\PlaylistEntry;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\RequestOptions;
@@ -87,8 +86,7 @@ class Validate implements Controller {
     }
 
     public function __construct(
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected IChart $chartDBO,
         protected IPlaylist $playlistDBO,
         protected IUser $userDBO,
@@ -100,7 +98,7 @@ class Validate implements Controller {
             return;
         }
 
-        $url = $this->request->getRequestParam('url');
+        $url = $this->requestContext->getRequest()->getRequestParam('url');
         if(!$url) {
             echo "Usage: zk validate url=__path to zookeeper__\n";
             exit(1);
@@ -164,11 +162,11 @@ class Validate implements Controller {
             // Suppress warnings from session cookie creation
             $this->errorReporting(E_ERROR);
             $sessionID = md5(uniqid(rand()));
-            $this->session->create($sessionID, $this->testUser, $access);
+            $this->requestContext->getSession()->create($sessionID, $this->testUser, $access);
 
             // Validate session
-            $this->session->validate($sessionID);
-            $success = $this->session->isAuth(substr(self::TEST_ACCESS, 1, 1));
+            $this->requestContext->getSession()->validate($sessionID);
+            $success = $this->requestContext->getSession()->isAuth(substr(self::TEST_ACCESS, 1, 1));
             $this->showSuccess($success);
 
             // Resume normal error reporting
@@ -182,7 +180,7 @@ class Validate implements Controller {
                 $this->apiKeyId = $this->userDBO->lastInsertId();
 
                 $this->client = new Client([
-                    'base_uri' => $this->request->getRequestParam('url'),
+                    'base_uri' => $this->requestContext->getRequest()->getRequestParam('url'),
                     RequestOptions::HEADERS => [
                         'Accept' => 'application/json',
                         'X-APIKEY' => $apiKey
@@ -630,7 +628,7 @@ class Validate implements Controller {
 
         if($this->doTest("delete user", isset($this->testUser))) {
             // invalidate session
-            $this->session->invalidate();
+            $this->requestContext->getSession()->invalidate();
 
             $this->errorReporting(0);
             $success = $this->userDBO->deleteUser($this->testUser);

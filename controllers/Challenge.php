@@ -25,7 +25,7 @@
 namespace ZK\Controllers;
 
 use ZK\Engine\Config;
-use ZK\Engine\Request;
+use ZK\Engine\RequestContext;
 
 class Challenge implements Controller {
     const DIFFICULTY = 10;    // leading zero bits required
@@ -34,7 +34,7 @@ class Challenge implements Controller {
 
     public function __construct(
         protected Config $config,
-        protected Request $request,
+        protected RequestContext $requestContext,
     ) {}
 
     public function validate($challenge): bool {
@@ -53,7 +53,7 @@ class Challenge implements Controller {
         // 2. Verify signature
         $challenge = $pow['challenge'] ?? '';
         $difficulty = $pow['difficulty'] ?? self::DIFFICULTY;
-        $addr = self::INCLUDE_CLIENT_ADDR ? '|' . $this->request->getServerParam('REMOTE_ADDR', '') : '';
+        $addr = self::INCLUDE_CLIENT_ADDR ? '|' . $this->requestContext->getRequest()->getServerParam('REMOTE_ADDR', '') : '';
         $payload = $challenge . '|' . $expires . '|' . $difficulty . $addr;
         $sig = hash_hmac('sha256', $payload, $secret);
 
@@ -90,7 +90,7 @@ class Challenge implements Controller {
         $expires   = time() + self::TTL_SECONDS;
 
         $secret = $this->config->get('challenge_secret');
-        $addr = self::INCLUDE_CLIENT_ADDR ? '|' . $this->request->getServerParam('REMOTE_ADDR', '') : '';
+        $addr = self::INCLUDE_CLIENT_ADDR ? '|' . $this->requestContext->getRequest()->getServerParam('REMOTE_ADDR', '') : '';
         $payload = $challenge . '|' . $expires . '|' . self::DIFFICULTY . $addr;
         $signature = hash_hmac('sha256', $payload, $secret);
 

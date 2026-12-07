@@ -27,34 +27,32 @@ namespace ZK\UI;
 use ZK\Engine\Engine;
 use ZK\Engine\IEditor;
 use ZK\Engine\ILibrary;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 use ZK\UI\UICommon as UI;
 
 class DeepStorage extends MenuItem {
     public function __construct(
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected IEditor $editorDBO,
         protected ILibrary $libraryDBO,
     ) {
-        parent::__construct($session, $templateFactory);
+        parent::__construct($requestContext, $templateFactory);
     }
 
     public function processLocal($action, $subaction) {
         $count = 0;
         $albums = [];
 
-        $userfile = $this->request->getUploadedFile('dsfile');
-        $upload = $userfile && $this->request->getMethod() === 'POST';
-        $test = $this->request->getRequestParam('test');
+        $userfile = $this->requestContext->getRequest()->getUploadedFile('dsfile');
+        $upload = $userfile && $this->requestContext->getRequest()->getMethod() === 'POST';
+        $test = $this->requestContext->getRequest()->getRequestParam('test');
 
         if ($upload) {
-            $bin = $this->request->getRequestParam('bin');
-            $column = $this->request->getRequestParam('column') - 1;
-            $deacc = $this->request->getRequestParam('deacc');
+            $bin = $this->requestContext->getRequest()->getRequestParam('bin');
+            $column = $this->requestContext->getRequest()->getRequestParam('column') - 1;
+            $deacc = $this->requestContext->getRequest()->getRequestParam('deacc');
 
             $tempPath = tempnam(sys_get_temp_dir(), 'ds-');
 

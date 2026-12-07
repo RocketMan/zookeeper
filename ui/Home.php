@@ -30,8 +30,7 @@ use ZK\Engine\IChart;
 use ZK\Engine\ILibrary;
 use ZK\Engine\IPlaylist;
 use ZK\Engine\PlaylistEntry;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 class Home extends MenuItem {
     private const DEFAULT_COUNT = 12;
@@ -44,15 +43,14 @@ class Home extends MenuItem {
 
     public function __construct(
         protected Formatter $formatter,
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected Config $config,
         protected IPlaylist $playlistDBO,
         protected IChart $chartDBO,
         protected ILibrary $libraryDBO,
     ) {
-        parent::__construct($session, $templateFactory);
+        parent::__construct($requestContext, $templateFactory);
     }
 
     public function processLocal($action, $subaction) {
@@ -60,7 +58,7 @@ class Home extends MenuItem {
     }
 
     public function recentSpins() {
-        $plays = $this->playlistDBO->getPlaysBefore($this->request->getRequestParam("before"), $this->request->getRequestParam("count", self::DEFAULT_COUNT));
+        $plays = $this->playlistDBO->getPlaysBefore($this->requestContext->getRequest()->getRequestParam("before"), $this->requestContext->getRequest()->getRequestParam("count", self::DEFAULT_COUNT));
         echo json_encode($plays);
     }
 
@@ -92,7 +90,7 @@ class Home extends MenuItem {
 
     public function getTimes() {
         $this->setTemplate('onnow.html');
-        $this->makeTimePicker($this->request->getRequestParam("date"));
+        $this->makeTimePicker($this->requestContext->getRequest()->getRequestParam("date"));
         echo json_encode([ "times" => $this->render('time') ]);
     }
 
@@ -170,7 +168,7 @@ class Home extends MenuItem {
         }
 
         if($this->config->get('push_enabled', true)) {
-            $push = preg_replace("/^(http)/", "ws", $this->request->getBaseUrl()) . "push/onair";
+            $push = preg_replace("/^(http)/", "ws", $this->requestContext->getRequest()->getBaseUrl()) . "push/onair";
             $this->addVar('push', $push);
         }
     }

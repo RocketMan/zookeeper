@@ -35,8 +35,7 @@ use ZK\Engine\PlaylistEntry;
 use ZK\Engine\PlaylistEntryFactory;
 use ZK\Engine\PlaylistObserver;
 use ZK\Engine\ServiceConnector;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 use ZK\UI\UICommon as UI;
 
@@ -51,8 +50,7 @@ class Playlists extends MenuItem {
     public function __construct(
         protected Config $config,
         protected Formatter $formatter,
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected PlaylistEntryFactory $playlistEntryFactory,
         protected ServiceConnector $service,
@@ -61,7 +59,7 @@ class Playlists extends MenuItem {
         protected IPlaylist $playlistDBO,
         protected ILibrary $libraryDBO,
     ) {
-        parent::__construct($session, $templateFactory);
+        parent::__construct($requestContext, $templateFactory);
     }
 
     public function processLocal($action, $subaction) {
@@ -114,7 +112,7 @@ class Playlists extends MenuItem {
 
     private function isOwner($playlistId) {
         $p = $this->playlistDBO->getPlaylist($playlistId, 0);
-        return $p && $p['dj'] == $this->session->getUser();
+        return $p && $p['dj'] == $this->requestContext->getSession()->getUser();
     }
 
     /**
@@ -156,10 +154,10 @@ class Playlists extends MenuItem {
         $lastWeek = $now->modify("-7 day")->format("Y-m-d");
 
         // see if there is a PL on this day last week. if so use it.
-        $playlists = $this->playlistDBO->getPlaylists(1, 1, "", 1, $this->session->getUser(), 1, 10);
+        $playlists = $this->playlistDBO->getPlaylists(1, 1, "", 1, $this->requestContext->getSession()->getUser(), 1, 10);
         while ($playlists && ($playlist = $playlists->fetch())) {
             // skip duplicated lists with foreign airnames
-            $aid = $this->djDBO->getAirname($playlist['airname'], $this->session->getUser());
+            $aid = $this->djDBO->getAirname($playlist['airname'], $this->requestContext->getSession()->getUser());
             if(!$aid)
                 continue;
 
@@ -195,14 +193,14 @@ class Playlists extends MenuItem {
     public function emitListManager() {
         $this->setTemplate("list/mylists.html");
         $this->addVar('airnames', $this->getDJAirNames());
-        $this->addVar('duplicate', $this->request->getPostParam("duplicate") ? $this->request->getPostParam("playlist") : false);
+        $this->addVar('duplicate', $this->requestContext->getRequest()->getPostParam("duplicate") ? $this->requestContext->getRequest()->getPostParam("playlist") : false);
         $this->addVar('DUPLICATE_SUFFIX', IPlaylist::DUPLICATE_SUFFIX);
         $this->addVar('MAX_DESCRIPTION_LENGTH', IPlaylist::MAX_DESCRIPTION_LENGTH);
         $this->addVar('MAX_AIRNAME_LENGTH', IDJ::MAX_AIRNAME_LENGTH);
     }
 
     private function getDJAirNames() {
-        $records = $this->djDBO->getAirnames($this->session->getUser(), 0, 1)->asArray();
+        $records = $this->djDBO->getAirnames($this->requestContext->getSession()->getUser(), 0, 1)->asArray();
 
         $airnames = array_map(function($row) {
             return $row['airname'];
@@ -219,8 +217,8 @@ class Playlists extends MenuItem {
         $params = [
             "action" => $this->subaction,
             "editMode" => $editMode,
-            "authUser" => $this->session->isAuth("u"),
-            "usLocale" => $this->request->isUsLocale()
+            "authUser" => $this->requestContext->getSession()->isAuth("u"),
+            "usLocale" => $this->requestContext->getRequest()->isUsLocale()
         ];
 
         $entries = array_map(function($track) {
@@ -247,7 +245,7 @@ class Playlists extends MenuItem {
 
         $this->title = "$showName with $djName " . $this->formatter->timestampToDate($playlist['showdate']);
 
-        $this->extra = "<span class='sub'><b>Share Playlist:</b></span> <a class='nav share-link' data-link='".$this->request->getBaseUrl()."?subaction=viewListById&amp;playlist=$playlistId'><span class='fas fa-link'></span></a></span>";
+        $this->extra = "<span class='sub'><b>Share Playlist:</b></span> <a class='nav share-link' data-link='".$this->requestContext->getRequest()->getBaseUrl()."?subaction=viewListById&amp;playlist=$playlistId'><span class='fas fa-link'></span></a></span>";
 
         $this->addVar("showDateTime", $showDateTime);
     }
@@ -264,7 +262,7 @@ class Playlists extends MenuItem {
         $playlist['hash'] = $this->playlistDBO->hashPlaylist($playlistId);
 
         $this->addVar('NME_PREFIX', self::NME_PREFIX);
-        $this->addVar('BASE_URL', $this->request->getBaseUrl());
+        $this->addVar('BASE_URL', $this->requestContext->getRequest()->getBaseUrl());
 
         /* TZO is server equivalent of javascript Date.getTimezoneOffset() */
         $this->addVar('TZO', round(date('Z')/-60, 2));
@@ -294,12 +292,12 @@ class Playlists extends MenuItem {
         // deal with the lack of keyDown support in mobile input
         // type=text, we'll include 'tel' only for mobile devices...
         $ttype = preg_match('/tablet|mobile|android/i',
-                $this->request->getServerParam('HTTP_USER_AGENT', '')) ? "tel" : "text";
+                $this->requestContext->getRequest()->getServerParam('HTTP_USER_AGENT', '')) ? "tel" : "text";
         $this->addVar("ttype", $ttype);
 
         // colon is included in 24hr format for symmetry with fxtime,
         // which it is referencing
-        $timeSpec = $this->request->isUsLocale() ? 'g:i a' : 'H:i';
+        $timeSpec = $this->requestContext->getRequest()->isUsLocale() ? 'g:i a' : 'H:i';
         $startAMPM = $window['start']->format($timeSpec);
         $endAMPM = $window['end']->format($timeSpec);
         $timeMsg = "($startAMPM - $endAMPM)";
@@ -308,8 +306,8 @@ class Playlists extends MenuItem {
     }
 
     public function emitEditor() {
-        $playlistId = $this->request->getRequestParam("playlist");
-        $id = $this->request->getRequestParam("id");
+        $playlistId = $this->requestContext->getRequest()->getRequestParam("playlist");
+        $id = $this->requestContext->getRequest()->getRequestParam("id");
 
         if(is_null($playlistId) || !$this->isOwner($playlistId)) {
             echo "<B>Sorry, the playlist you have requested does not exist.</B>";
@@ -362,13 +360,13 @@ class Playlists extends MenuItem {
     }
 
     public function emitImportList() {
-        $validate = $this->request->getPostParam("validate", false);
-        $format = $this->request->getRequestParam("format", "json");
-        $delimiter = $this->request->getRequestParam("delimiter", "");
-        $enclosure = $this->request->getRequestParam("enclosure", "\"");
+        $validate = $this->requestContext->getRequest()->getPostParam("validate", false);
+        $format = $this->requestContext->getRequest()->getRequestParam("format", "json");
+        $delimiter = $this->requestContext->getRequest()->getRequestParam("delimiter", "");
+        $enclosure = $this->requestContext->getRequest()->getRequestParam("enclosure", "\"");
 
         if(!$validate) {
-            $this->addVar('dateformat', $this->request->isUsLocale() ? "mm/dd/yy" : "dd-mm-yy");
+            $this->addVar('dateformat', $this->requestContext->getRequest()->isUsLocale() ? "mm/dd/yy" : "dd-mm-yy");
             $this->addVar('airnames', $this->getDJAirNames());
             $this->addVar('format', $format);
             $this->addVar('delimiter', $delimiter);
@@ -381,18 +379,18 @@ class Playlists extends MenuItem {
 
         $response = [ 'success' => false, 'message' => '' ];
 
-        $userfile = $this->request->getUploadedFile('userfile');
+        $userfile = $this->requestContext->getRequest()->getUploadedFile('userfile');
 
         if($format == "csv") {
-            $description = mb_substr(trim($this->request->getRequestParam("description")), 0, IPlaylist::MAX_DESCRIPTION_LENGTH);
+            $description = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("description")), 0, IPlaylist::MAX_DESCRIPTION_LENGTH);
 
-            $date = $this->request->getRequestParam("date");
+            $date = $this->requestContext->getRequest()->getRequestParam("date");
             if(!$date)
                 $date = date("Y-m-d");
             list($year, $month, $day) = explode("-", $date);
 
-            $fromtime = $this->request->getRequestParam("fromtime");
-            $totime = $this->request->getRequestParam("totime");
+            $fromtime = $this->requestContext->getRequest()->getRequestParam("fromtime");
+            $totime = $this->requestContext->getRequest()->getRequestParam("totime");
             $time = $this->composeTime($fromtime, $totime);
 
             if(!$time) {
@@ -401,12 +399,12 @@ class Playlists extends MenuItem {
 
             // lookup the airname
             $aid = null;
-            $airname = $this->request->getRequestParam("airname");
+            $airname = $this->requestContext->getRequest()->getRequestParam("airname");
             if($airname && strcasecmp($airname, "none")) {
-                $aid = $this->djDBO->getAirname($airname, $this->session->getUser());
+                $aid = $this->djDBO->getAirname($airname, $this->requestContext->getSession()->getUser());
                 if(!$aid) {
                     // airname does not exist; try to create it
-                    $success = $this->djDBO->insertAirname(mb_substr($airname, 0, IDJ::MAX_AIRNAME_LENGTH), $this->session->getUser());
+                    $success = $this->djDBO->insertAirname(mb_substr($airname, 0, IDJ::MAX_AIRNAME_LENGTH), $this->requestContext->getSession()->getUser());
                     if($success > 0) {
                         // success!
                         $aid = $this->djDBO->lastInsertId();
@@ -418,8 +416,8 @@ class Playlists extends MenuItem {
                 }
             }
 
-            if(!$response['message'] && $this->request->getRequestParam('require-usual-slot') &&
-                    !$this->playlistDBO->checkUsualSlot($date, $time, $this->session->getUser())) {
+            if(!$response['message'] && $this->requestContext->getRequest()->getRequestParam('require-usual-slot') &&
+                    !$this->playlistDBO->checkUsualSlot($date, $time, $this->requestContext->getSession()->getUser())) {
                 header('HTTP/1.1 422 Unusual Date and Time');
                 return;
             }
@@ -456,10 +454,10 @@ class Playlists extends MenuItem {
 
                 // lookup the airname
                 if($valid && strcasecmp($attrs->airname, "none")) {
-                    $airname = $this->djDBO->getAirname($attrs->airname, $this->session->getUser());
+                    $airname = $this->djDBO->getAirname($attrs->airname, $this->requestContext->getSession()->getUser());
                     if(!$airname) {
                         // airname does not exist; try to create it
-                        $success = $this->djDBO->insertAirname(mb_substr($attrs->airname, 0, IDJ::MAX_AIRNAME_LENGTH), $this->session->getUser());
+                        $success = $this->djDBO->insertAirname(mb_substr($attrs->airname, 0, IDJ::MAX_AIRNAME_LENGTH), $this->requestContext->getSession()->getUser());
                         if($success > 0) {
                             // success!
                             $airname = $this->djDBO->lastInsertId();
@@ -469,8 +467,8 @@ class Playlists extends MenuItem {
                 } else
                     $airname = null;
 
-                if($valid && $this->request->getRequestParam('require-usual-slot') &&
-                        !$this->playlistDBO->checkUsualSlot($attrs->date, $attrs->time, $this->session->getUser())) {
+                if($valid && $this->requestContext->getRequest()->getRequestParam('require-usual-slot') &&
+                        !$this->playlistDBO->checkUsualSlot($attrs->date, $attrs->time, $this->requestContext->getSession()->getUser())) {
                     header('HTTP/1.1 422 Unusual Date and Time');
 
                     // client doesn't already have date/time for json import
@@ -482,7 +480,7 @@ class Playlists extends MenuItem {
 
                 // create the playlist
                 if($valid) {
-                    $this->playlistDBO->insertPlaylist($this->session->getUser(), $attrs->date, $attrs->time, mb_substr($attrs->name, 0, IPlaylist::MAX_DESCRIPTION_LENGTH), $airname);
+                    $this->playlistDBO->insertPlaylist($this->requestContext->getSession()->getUser(), $attrs->date, $attrs->time, mb_substr($attrs->name, 0, IPlaylist::MAX_DESCRIPTION_LENGTH), $airname);
                     $playlist = $this->playlistDBO->lastInsertId();
 
                     // insert the tracks
@@ -531,7 +529,7 @@ class Playlists extends MenuItem {
                 $response['message'] = "Ensure fields are not blank and date is valid.";
         } else if($format == "csv") {
             // Create the playlist
-            $success = $this->playlistDBO->insertPlaylist($this->session->getUser(), $date, $time, $description, $aid);
+            $success = $this->playlistDBO->insertPlaylist($this->requestContext->getSession()->getUser(), $date, $time, $description, $aid);
             $playlist = $this->playlistDBO->lastInsertId();
 
             // empty delimiter is tab
@@ -633,14 +631,14 @@ class Playlists extends MenuItem {
     }
     
     public function emitViewPlayList() {
-        $playlistId = $this->request->getRequestParam("playlist", 0);
+        $playlistId = $this->requestContext->getRequest()->getRequestParam("playlist", 0);
         $this->viewList($playlistId);
     }
 
     private function viewList($playlistId) {
         $row = $this->playlistDBO->getPlaylist($playlistId, 1);
         if(!$row ||
-                !$row['airname'] && $this->session->getUser() != $row['dj']) {
+                !$row['airname'] && $this->requestContext->getSession()->getUser() != $row['dj']) {
             echo "<B>Sorry, the playlist you have requested does not exist.</B>";
             return;
         }
@@ -656,9 +654,9 @@ class Playlists extends MenuItem {
     }
     
     public function emitViewDJ() {
-        $seq = $this->request->getRequestParam("seq", '');
-        $viewuser = $this->request->getRequestParam("viewuser", 0);
-        $playlist = $this->request->getRequestParam("playlist", 0);
+        $seq = $this->requestContext->getRequest()->getRequestParam("seq", '');
+        $viewuser = $this->requestContext->getRequest()->getRequestParam("viewuser", 0);
+        $playlist = $this->requestContext->getRequest()->getRequestParam("playlist", 0);
     
         settype($playlist, "integer");
         settype($viewuser, "integer");
@@ -747,7 +745,7 @@ class Playlists extends MenuItem {
     
     // return list of days in month that have at least 1 playlist.
     public function handlePlaylistDaysByDate() {
-        $date = $this->request->getRequestParam("viewdate");
+        $date = $this->requestContext->getRequest()->getRequestParam("viewdate");
         $dateAr = explode('-', $date);
         $records = $this->playlistDBO->getShowdates($dateAr[0], $dateAr[1])->asArray();
         $showdates = array_map(function($row) {
@@ -765,7 +763,7 @@ class Playlists extends MenuItem {
     }
 
     public function handlePlaylistsByDate() {
-        $viewdate = $this->request->getRequestParam("viewdate");
+        $viewdate = $this->requestContext->getRequest()->getRequestParam("viewdate");
         $lists = $this->playlistDBO->getPlaylists(1, 1, $viewdate, 0, 0, 0)->asArray();
         $count = count($lists);
 

@@ -24,14 +24,15 @@
 
 namespace ZK\API;
 
-use ZK\Engine\Request;
+use ZK\Engine\RequestContext;
+use ZK\Engine\Session;
 
 class ClientRequest {
     protected array $typeMap;
 
     public function __construct(
         LazyApiConfig $config,
-        protected Request $request,
+        protected RequestContext $requestContext,
     ) {
         $this->typeMap = array_flip($config->getApiConfig()->asArray());
     }
@@ -42,7 +43,7 @@ class ClientRequest {
      * @return float api version
      */
     public function getApiVer(): float {
-        return (float)$this->request->getAttribute('version', 1);
+        return (float)$this->requestContext->getRequest()->getAttribute('version', 1);
     }
 
     /**
@@ -58,17 +59,17 @@ class ClientRequest {
      * @return string base url
      */
     public function getBaseUrl(?string $handler = null): string {
-        $url = $this->request->getBaseUrl();
+        $url = $this->requestContext->getRequest()->getBaseUrl();
         if (is_null($handler))
             return $url;
 
         $type = $this->typeMap[$handler];
-        $requestType = $this->request->getAttribute('type');
+        $requestType = $this->requestContext->getRequest()->getAttribute('type');
 
         if ($type === $requestType)
             return $url;
 
-        $pattern = $this->request->getAttribute('versionRegexp');
+        $pattern = $this->requestContext->getRequest()->getAttribute('versionRegexp');
         return preg_replace($pattern, $handler::API_VERSION, $url);
     }
 
@@ -80,7 +81,7 @@ class ClientRequest {
      * @return string base path
      */
     public function getAppBasePath(): string {
-        return $this->request->getAppBasePath();
+        return $this->requestContext->getRequest()->getAppBasePath();
     }
 
     /**
@@ -93,6 +94,10 @@ class ClientRequest {
      * @return string|null parameter value or default
      */
     public function getQueryParam(string $key, ?string $default = null): ?string {
-        return $this->request->getQueryParam($key, $default);
+        return $this->requestContext->getRequest()->getQueryParam($key, $default);
+    }
+
+    public function getSession(): Session {
+        return $this->requestContext->getSession();
     }
 }

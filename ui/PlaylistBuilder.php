@@ -26,7 +26,7 @@ namespace ZK\UI;
 
 use ZK\Engine\PlaylistEntry;
 use ZK\Engine\PlaylistObserver;
-use ZK\Engine\Request;
+use ZK\Engine\RequestContext;
 
 class PlaylistBuilder extends PlaylistObserver {
     private const PARAMS = [ "action", "editMode", "authUser" ];
@@ -36,7 +36,7 @@ class PlaylistBuilder extends PlaylistObserver {
     protected $break;
 
     public function __construct(
-        protected Request $request,
+        protected RequestContext $requestContext,
         TemplateFactoryUI $templateFact,
     ) {
         $this->template = $templateFact->load('list/body.html');
@@ -54,7 +54,7 @@ class PlaylistBuilder extends PlaylistObserver {
             throw new \InvalidArgumentException("missing required parameter(s): " . implode(", ", $missing));
 
         $this->params = $params;
-        $this->params['usLocale'] = $this->request->isUsLocale();
+        $this->params['usLocale'] = $this->requestContext->getRequest()->isUsLocale();
         $this->break = false;
         $this->off()->on('comment', function($entry) {
             $fragment = $this->renderBlock('comment', $entry);

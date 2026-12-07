@@ -27,7 +27,7 @@ namespace ZK\Engine;
 class RouteException extends \Exception {}
 
 class Router {
-    public function route(MutableRequest $request, array $routes): string {
+    public function route(Request $request, array $routes): array {
         $path = $request->getUri()->getPath();
 
         if ($path !== '/') {
@@ -39,7 +39,7 @@ class Router {
             );
 
             if ($basePath !== '/') {
-                $request->setAttribute(
+                $request = $request->withAttribute(
                     'mountpath',
                     substr($path, 0, strlen($basePath) + 1)
                 );
@@ -53,12 +53,15 @@ class Router {
 
             foreach ($matches as $name => $value)
                 if (is_string($name))
-                    $request->setAttribute($name, $value);
+                    $request = $request->withAttribute($name, $value);
 
             foreach ($route['attributes'] ?? [] as $name => $value)
-                $request->setAttribute($name, $value);
+                $request = $request->withAttribute($name, $value);
 
-            return $route['dispatcher'];
+            return [
+                $request,
+                $route['dispatcher'],
+            ];
         }
 
         throw new RouteException("No route matched URI '$path'");

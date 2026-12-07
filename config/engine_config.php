@@ -13,8 +13,8 @@ $config = [
         ZK\Engine\IReview::class =>         ZK\Engine\ReviewImpl::class,
         ZK\Engine\IUser::class =>           ZK\Engine\UserImpl::class,
         ZK\Engine\IUserAuth::class =>       ZK\Engine\UserAuthImpl::class,
-        ZK\Engine\Request::class =>         ZK\Engine\RequestImpl::class,
-        ZK\Engine\Session::class =>         ZK\Engine\SessionImpl::class,
+//        ZK\Engine\Request::class =>         ZK\Engine\RequestImpl::class,
+//        ZK\Engine\Session::class =>         ZK\Engine\SessionImpl::class,
     ],
     'router' => [
         'class' => ZK\Engine\Router::class,

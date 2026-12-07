@@ -29,7 +29,6 @@ use ZK\Engine\IArtwork;
 use ZK\Engine\IDJ;
 use ZK\Engine\ILibrary;
 use ZK\Engine\IReview;
-use ZK\Engine\Session;
 
 use Enm\JsonApi\Exception\BadRequestException;
 use Enm\JsonApi\Exception\JsonApiException;
@@ -70,7 +69,6 @@ class Reviews implements RequestHandlerInterface {
 
     public function __construct(
         protected ClientRequest $request,
-        protected Session $session,
         protected Albums $albums,
         protected Labels $labels,
         protected IArtwork $imageDBO,
@@ -116,7 +114,7 @@ class Reviews implements RequestHandlerInterface {
         $wantsReview = $flags & self::LINKS_REVIEW_BODY;
         foreach($records as $record) {
             if(empty($record["review"]) && $wantsReview) {
-                $reviews = $this->reviewDBO->getReviews($record["id"], 1, "", $this->session->isAuth("u"), 1);
+                $reviews = $this->reviewDBO->getReviews($record["id"], 1, "", $this->request->getSession()->isAuth("u"), 1);
                 $record["review"] = $reviews[0]["review"];
             }
             $resource = self::fromRecord($record, $this->request->getBaseUrl(Reviews::class));
@@ -145,7 +143,7 @@ class Reviews implements RequestHandlerInterface {
 
     public function fetchResource(RequestInterface $request): ResponseInterface {
         $key = $request->id();
-        $reviews = $this->reviewDBO->getReviews($key, 1, "", $this->session->isAuth("u"), 1);
+        $reviews = $this->reviewDBO->getReviews($key, 1, "", $this->request->getSession()->isAuth("u"), 1);
 
         if(sizeof($reviews) == 0)
             throw new ResourceNotFoundException("review", $key);
@@ -176,7 +174,7 @@ class Reviews implements RequestHandlerInterface {
 
     public function fetchRelationship(RequestInterface $request): ResponseInterface {
         $key = $request->id();
-        $reviews = $this->reviewDBO->getReviews($key, 1, "", $this->session->isAuth("u"), 1);
+        $reviews = $this->reviewDBO->getReviews($key, 1, "", $this->request->getSession()->isAuth("u"), 1);
 
         if(sizeof($reviews) == 0)
             throw new ResourceNotFoundException("review", $key);
@@ -216,7 +214,7 @@ class Reviews implements RequestHandlerInterface {
         if(sizeof($album) == 0)
             throw new ResourceNotFoundException("album", $tag);
 
-        $user = $this->session->getUser();
+        $user = $this->request->getSession()->getUser();
         $attrs = $review->attributes();
         $an = $attrs->getRequired("airname");
         $airname = $this->djDBO->getAirname($an);
@@ -249,7 +247,7 @@ class Reviews implements RequestHandlerInterface {
         if(sizeof($album) == 0)
             throw new ResourceNotFoundException("album", $tag);
 
-        $user = $this->session->getUser();
+        $user = $this->request->getSession()->getUser();
         $attrs = $review->attributes();
         $an = $attrs->getRequired("airname");
         $airname = $this->djDBO->getAirname($an);
@@ -276,12 +274,12 @@ class Reviews implements RequestHandlerInterface {
     }
 
     public function deleteResource(RequestInterface $request): ResponseInterface {
-        $session = $this->session;
+        $session = $this->request->getSession();
         if(!$session->isAuth("u"))
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $key = $request->id();
-        $reviews = $this->reviewDBO->getReviews($key, 1, "", $this->session->isAuth("u"), 1);
+        $reviews = $this->reviewDBO->getReviews($key, 1, "", $this->request->getSession()->isAuth("u"), 1);
 
         if(sizeof($reviews) == 0)
             throw new ResourceNotFoundException("review", $key);

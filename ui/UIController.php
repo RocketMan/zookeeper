@@ -31,8 +31,7 @@ use ZK\Controllers\SSOCommon;
 use ZK\Controllers\Turnstile;
 use ZK\Engine\Config;
 use ZK\Engine\IUser;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 use ZK\Engine\TemplateFactory;
 use ZK\Engine\Zookeeper;
 
@@ -65,8 +64,7 @@ class UIController implements Controller {
     protected ?MenuItem $menuItem = null;
 
     public function __construct(
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFact,
         protected SSOCommon $ssoCommon,
         protected ContainerInterface $container,
@@ -97,7 +95,7 @@ class UIController implements Controller {
 
         // If no action was selected or if action is unauthorized,
         // default to the first one
-        if(!$item || !$this->session->isAuth($item->access))
+        if(!$item || !$this->requestContext->getSession()->isAuth($item->access))
             $item = new MenuEntry($this->menu->default());
 
         $implClass = $item->implementation;
@@ -110,7 +108,7 @@ class UIController implements Controller {
      */
     public function isActionAuth($action) {
         $item = $this->match($action);
-        return !$item || $this->session->isAuth($item->access);
+        return !$item || $this->requestContext->getSession()->isAuth($item->access);
     }
 
     /**
@@ -122,7 +120,7 @@ class UIController implements Controller {
         $this->menu->iterate(function($entry) use(&$result, &$active, $action) {
             $item = new MenuEntry($entry);
             $itemAction = $item->action;
-            if($item->label && $this->session->isAuth($item->access)) {
+            if($item->label && $this->requestContext->getSession()->isAuth($item->access)) {
                 $baseAction = substr($itemAction, -1) == '%'?
                             substr($itemAction, 0, -1):$itemAction;
                 $selected = $itemAction == $action ||
@@ -137,7 +135,7 @@ class UIController implements Controller {
         });
 
         if(!$active && count($result) &&
-                $this->session->isAuth("u") &&
+                $this->requestContext->getSession()->isAuth("u") &&
                 $action == "loginValidate")
             $result[0]['selected'] = true;
 
@@ -151,12 +149,12 @@ class UIController implements Controller {
         if($customMenu)
             $this->menu = $this->menu->merge($customMenu);
 
-        $this->action = $this->request->getRoutingParam('action');
-        $this->subaction = $this->request->getRoutingParam('subaction');
+        $this->action = $this->requestContext->getRequest()->getRoutingParam('action');
+        $this->subaction = $this->requestContext->getRequest()->getRoutingParam('subaction');
 
         $this->preProcessRequest();
 
-        $isJson = substr($this->request->getServerParam('HTTP_ACCEPT', ''), 0, 16) === 'application/json';
+        $isJson = substr($this->requestContext->getRequest()->getServerParam('HTTP_ACCEPT', ''), 0, 16) === 'application/json';
         ob_start("ob_gzhandler");
         header("X-Powered-By: " . Zookeeper::UA);
         header("Cache-Control: no-store");
@@ -192,18 +190,18 @@ class UIController implements Controller {
             $rq = [
                 'target' => 'turnstile',
                 'checkCookie' => 1,
-                'location' => $this->request->getRequestTarget(),
+                'location' => $this->requestContext->getRequest()->getRequestTarget(),
             ];
-            $this->request->doHttpRedirect($this->request->getBaseUrl(), $rq);
+            $this->requestContext->getRequest()->doHttpRedirect($this->requestContext->getRequest()->getBaseUrl(), $rq);
             exit;
         }
 
         // Setup/teardown a session
         switch($this->action) {
         case "loginValidate":
-            if(!$this->session->isAuth("u") &&
-                    ($user = $this->request->getRequestParam("user")) &&
-                    ($pass = $this->request->getRequestParam("password")))
+            if(!$this->requestContext->getSession()->isAuth("u") &&
+                    ($user = $this->requestContext->getRequest()->getRequestParam("user")) &&
+                    ($pass = $this->requestContext->getRequest()->getRequestParam("password")))
                 $this->doLogin($user, $pass);
             break;
         case "ssoOptions":
@@ -222,11 +220,11 @@ class UIController implements Controller {
             $params = [
                 'action' => 'search',
                 's' => 'all',
-                'n' => $this->request->getRequestParam('search', ''),
+                'n' => $this->requestContext->getRequest()->getRequestParam('search', ''),
             ];
 
-            $this->request->doHttpRedirect(
-                $this->request->getBaseUrl(),
+            $this->requestContext->getRequest()->doHttpRedirect(
+                $this->requestContext->getRequest()->getBaseUrl(),
                 $params,
                 301, // 301 Moved Permanently
             );
@@ -238,11 +236,11 @@ class UIController implements Controller {
                 'action' => 'viewRecent',
                 'subaction' => 'viewDJ',
                 'seq' => 'selUser',
-                'viewuser' => $this->request->getRequestParam('n', ''),
+                'viewuser' => $this->requestContext->getRequest()->getRequestParam('n', ''),
             ];
 
-            $this->request->doHttpRedirect(
-                $this->request->getBaseUrl(),
+            $this->requestContext->getRequest()->doHttpRedirect(
+                $this->requestContext->getRequest()->getBaseUrl(),
                 $params,
                 301, // 301 Moved Permanently
             );
@@ -253,14 +251,14 @@ class UIController implements Controller {
         case "viewDJ":
             // redirect playlist URLs from v2.x
             $params = array_merge(
-                $this->request->getQueryParams(),
-                $this->request->getPostParams()
+                $this->requestContext->getRequest()->getQueryParams(),
+                $this->requestContext->getRequest()->getPostParams()
             );
             $params["subaction"] = $params["action"];
             $params["action"] = "";
 
-            $this->request->doHttpRedirect(
-                $this->request->getBaseUrl(),
+            $this->requestContext->getRequest()->doHttpRedirect(
+                $this->requestContext->getRequest()->getBaseUrl(),
                 $params,
                 301, // 301 Moved Permanently
             );
@@ -268,15 +266,15 @@ class UIController implements Controller {
             exit;
         case "viewDate":
             // redirect playlist URLs from the legacy date picker
-            $pid = $this->request->getRequestParam("playlist");
+            $pid = $this->requestContext->getRequest()->getRequestParam("playlist");
             $params = [
                 'subaction' => $pid ? 'viewListById' : 'viewList',
             ];
             if ($pid)
                 $params['playlist'] = $pid;
 
-            $this->request->doHttpRedirect(
-                $this->request->getBaseUrl(),
+            $this->requestContext->getRequest()->doHttpRedirect(
+                $this->requestContext->getRequest()->getBaseUrl(),
                 $params,
                 301, // 301 Moved Permanently
             );
@@ -330,9 +328,9 @@ class UIController implements Controller {
 <?php 
         switch ($invalid) {
         case "badCredentials":
-            if($this->session->isAuth("g"))
+            if($this->requestContext->getSession()->isAuth("g"))
                 echo "  <TR><TD>&nbsp;</TD><TD><B><FONT CLASS=\"error\">This login can be used only at the station.</FONT></B></TD></TR>\n";
-            else if($this->session->isAuth("d"))
+            else if($this->requestContext->getSession()->isAuth("d"))
                 echo "  <TR><TD>&nbsp;</TD><TD><B><FONT CLASS=\"error\">This login is disabled.  Please contact the <A HREF=\"mailto:".$this->config->get('email.md')."\">Music Director</A>.</FONT></B></TD></TR>\n";
             else
                 echo "  <TR><TD>&nbsp;</TD><TD><B><FONT CLASS=\"error\">Invalid User or Password</FONT></B></TD></TR>\n";
@@ -353,7 +351,7 @@ class UIController implements Controller {
         case "cookiesDisabled":
             echo "  <TR><TD>&nbsp;</TD><TD><P><B><FONT CLASS=\"error\">You must enable cookies to login to Zookeeper Online.</FONT></B></P>".
             "<P>Enable cookies in your browser for the website '".
-            $this->session->getClientScheme()."://".$this->request->getUri()->getHost().
+            $this->requestContext->getSession()->getClientScheme()."://".$this->requestContext->getRequest()->getUri()->getHost().
             "/' and try again.</P>".
             "<P>For information on how we use cookies, see the ".
             "<A HREF='PRIVACY.md' TARGET='_blank'>Privacy Policy</A>.</TD></TR>\n";
@@ -385,7 +383,7 @@ class UIController implements Controller {
 <?php } ?>
     </TABLE>
     <INPUT TYPE=HIDDEN NAME=action VALUE="loginValidate">
-    <INPUT TYPE=HIDDEN NAME=location VALUE="<?php echo $this->request->getRequestParam('location', ''); ?>">
+    <INPUT TYPE=HIDDEN NAME=location VALUE="<?php echo $this->requestContext->getRequest()->getRequestParam('location', ''); ?>">
     </FORM>
 <?php
         UI::setFocus("user");
@@ -410,11 +408,11 @@ class UIController implements Controller {
     }
 
     protected function emitLoginValidate() {
-        if($this->session->isAuth("u")) {
-            if($this->session->isAuth("g"))
+        if($this->requestContext->getSession()->isAuth("u")) {
+            if($this->requestContext->getSession()->isAuth("g"))
                 echo "   <P><B>IMPORTANT:  This login can be used ONLY at the station.</B></P>\n";
-            $this->editor->emitQueueHook($this->session);
-        } else if($this->request->getRequestParam('user')) {
+            $this->editor->emitQueueHook($this->requestContext->getSession());
+        } else if($this->requestContext->getRequest()->getRequestParam('user')) {
             $this->emitLogin("badCredentials");
             return false;
         }
@@ -422,12 +420,12 @@ class UIController implements Controller {
     }
     
     protected function emitLogout() {
-        $dn = $this->session->getDN() ?: $this->dn;
+        $dn = $this->requestContext->getSession()->getDN() ?: $this->dn;
         echo "<h2>$dn logged out</h2>\n";
 
         if($this->ssoUser) {
             $logoutURI = $this->config->get('sso.logout_uri');
-            $logoutURI = str_replace("{base_url}", urlencode($this->request->getBaseUrl()."?action=logout"), $logoutURI);
+            $logoutURI = str_replace("{base_url}", urlencode($this->requestContext->getRequest()->getBaseUrl()."?action=logout"), $logoutURI);
 
             echo "<script><!--\n";
             echo "\$().ready(function(){";
@@ -437,8 +435,8 @@ class UIController implements Controller {
     }
 
     protected function checkCookiesEnabled() {
-        if ($this->request->getRequestParam("checkCookie", 0)) {
-            if ($this->request->getCookie("testcookie")) {
+        if ($this->requestContext->getRequest()->getRequestParam("checkCookie", 0)) {
+            if ($this->requestContext->getRequest()->getCookie("testcookie")) {
                 // the cookie test was successful!
 
                 // clear the test cookie
@@ -454,33 +452,33 @@ class UIController implements Controller {
             $rq = [
                 "action" => "login",
                 "checkCookie" => 1,
-                "location" => $this->request->getRequestParam('location', ''),
+                "location" => $this->requestContext->getRequest()->getRequestParam('location', ''),
             ];
         }
 
         // do the redirection
-        $this->request->doHttpRedirect($this->request->getBaseUrl(), $rq);
+        $this->requestContext->getRequest()->doHttpRedirect($this->requestContext->getRequest()->getBaseUrl(), $rq);
         return true;
     }
 
     protected function doLogin($user, $password) {
         $access = '';
         if($this->userDBO->validatePassword($user, $password, 1, $access)) {
-            if($this->request->checkLocal())
+            if($this->requestContext->getRequest()->checkLocal())
                 $access .= 'l';
 
             // Restrict guest accounts to local subnet only
-            if($this->session->checkAccess('d', $access) ||
-                   $this->session->checkAccess('g', $access) &&
-                        !$this->session->checkAccess('l', $access)) {
+            if($this->requestContext->getSession()->checkAccess('d', $access) ||
+                   $this->requestContext->getSession()->checkAccess('g', $access) &&
+                        !$this->requestContext->getSession()->checkAccess('l', $access)) {
                 return;
             }
     
             // Create a session
             $sessionID = md5(uniqid(rand()));
-            $this->session->create($sessionID, $user, $access);
+            $this->requestContext->getSession()->create($sessionID, $user, $access);
 
-            $location = $this->request->getRequestParam('location', '');
+            $location = $this->requestContext->getRequest()->getRequestParam('location', '');
             if ($location) {
                 header("Location: " . $location, true, 307);
                 exit;
@@ -489,45 +487,45 @@ class UIController implements Controller {
     }
     
     protected function doLogout() {
-        $this->ssoUser = $this->session->isAuth("u") &&
-            !$this->session->isAuth("U");
+        $this->ssoUser = $this->requestContext->getSession()->isAuth("u") &&
+            !$this->requestContext->getSession()->isAuth("U");
 
-        $host = $this->request->getUri()->getHost();
+        $host = $this->requestContext->getRequest()->getUri()->getHost();
         if ($this->ssoUser)
-            setcookie("dn", base64_encode($this->session->getDN()), 0, "/", $host);
-        else if ($dn = $this->request->getCookie("dn")) {
+            setcookie("dn", base64_encode($this->requestContext->getSession()->getDN()), 0, "/", $host);
+        else if ($dn = $this->requestContext->getRequest()->getCookie("dn")) {
             $this->dn = base64_decode($dn);
             setcookie("dn", "", time() - 3600, "/", $host);
         }
     
         // Kill the session
-        $this->session->invalidate();
+        $this->requestContext->getSession()->invalidate();
     }
     
     protected function doSSOOptions() {
         $success = false;
         $access = '';
-        switch($this->request->getRequestParam("account")) {
+        switch($this->requestContext->getRequest()->getRequestParam("account")) {
         case "old":
             if ($this->userDBO->validatePassword(
-                    $this->request->getRequestParam("user"),
-                    $this->request->getRequestParam("password"),
+                    $this->requestContext->getRequest()->getRequestParam("user"),
+                    $this->requestContext->getRequest()->getRequestParam("password"),
                     0,
                     $access
-                ) && !$this->session->checkAccess('d', $access)
-                  && !$this->session->checkAccess('g', $access)
+                ) && !$this->requestContext->getSession()->checkAccess('d', $access)
+                  && !$this->requestContext->getSession()->checkAccess('g', $access)
             ) {
-                $row = $this->userDBO->getSsoOptions($this->request->getRequestParam("ssoOptions"));
+                $row = $this->userDBO->getSsoOptions($this->requestContext->getRequest()->getRequestParam("ssoOptions"));
                 if ($row) {
                     $account = $row['account'];
                     $location = $row['url'];
-                    $this->userDBO->assignAccount($this->request->getRequestParam("user"), $account);
+                    $this->userDBO->assignAccount($this->requestContext->getRequest()->getRequestParam("user"), $account);
                     $success = true;
                 }
             }
             break;
         case "new":
-            $row = $this->userDBO->getSsoOptions($this->request->getRequestParam("ssoOptions"));
+            $row = $this->userDBO->getSsoOptions($this->requestContext->getRequest()->getRequestParam("ssoOptions"));
             if($row) {
                 $account = $row['account'];
                 $location = $row['url'];
@@ -541,7 +539,7 @@ class UIController implements Controller {
     
         if($success) {
             // show the login succeeded page
-            $this->userDBO->teardownSsoOptions($this->request->getRequestParam("ssoOptions"));
+            $this->userDBO->teardownSsoOptions($this->requestContext->getRequest()->getRequestParam("ssoOptions"));
             $this->ssoCommon->setupSSOByAccount($account);
             $this->action = "loginValidate";
             if($location) {
@@ -549,7 +547,7 @@ class UIController implements Controller {
                     "action" => '',
                     "access" => $access
                 );
-                $this->request->doHttpRedirect($location, $rq);
+                $this->requestContext->getRequest()->doHttpRedirect($location, $rq);
                 return true;
             }
         }
@@ -559,7 +557,7 @@ class UIController implements Controller {
     
     protected function doSSOOptionsPage() {
         $success = false;
-        $row = $this->userDBO->getSsoOptions($this->request->getRequestParam("ssoOptions"));
+        $row = $this->userDBO->getSsoOptions($this->requestContext->getRequest()->getRequestParam("ssoOptions"));
         if($row)
             $success = true;
         if(!$success) {
@@ -572,7 +570,7 @@ class UIController implements Controller {
     <FORM ACTION="?" METHOD=POST>
       <P><INPUT TYPE="radio" NAME="account" VALUE="old" ID="oldRadio" onClick="showOld();">I already have a Zookeeper account and wish to use it</P>
       <DIV ID="oldSect" style="display:none;margin-left:50px;">
-<?php if($this->request->getRequestParam("user")) { ?>
+<?php if($this->requestContext->getRequest()->getRequestParam("user")) { ?>
           <P><FONT CLASS="error">Invalid user or password</FONT></P>
 <?php } ?>
           <P>Enter your existing Zookeeper login</P>
@@ -590,7 +588,7 @@ class UIController implements Controller {
          <INPUT TYPE=SUBMIT class="submit" VALUE="  Continue  ">
       </DIV>
       <INPUT TYPE="hidden" NAME="action" VALUE="ssoOptions">
-      <INPUT TYPE="hidden" NAME="ssoOptions" VALUE="<?php echo $this->request->getRequestParam("ssoOptions"); ?>">
+      <INPUT TYPE="hidden" NAME="ssoOptions" VALUE="<?php echo $this->requestContext->getRequest()->getRequestParam("ssoOptions"); ?>">
     </FORM>
     </DIV>
     <SCRIPT><!--
@@ -601,7 +599,7 @@ class UIController implements Controller {
     function showNew() {
         document.getElementById("oldSect").style.display = "none";
         document.getElementById("newSect").style.display = "block"; }
-<?php if($this->request->getRequestParam("user")) { ?>
+<?php if($this->requestContext->getRequest()->getRequestParam("user")) { ?>
     $().ready(function() {
         document.getElementById("oldRadio").checked = true;
         showOld();

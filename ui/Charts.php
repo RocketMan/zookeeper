@@ -28,8 +28,7 @@ use ZK\Engine\Config;
 use ZK\Engine\IChart;
 use ZK\Engine\ILibrary;
 use ZK\Engine\PlaylistEntry;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 class Charts extends MenuItem {
     const DECENNIUM_CHART = false;
@@ -38,14 +37,13 @@ class Charts extends MenuItem {
     const TOP_GENRE = 10;
 
     public function __construct(
-        protected Request $request,
-        protected Session $session,
         protected Config $config,
+        protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected Home $home,
         protected IChart $chartDBO,
     ) {
-        parent::__construct($session, $templateFactory);
+        parent::__construct($requestContext, $templateFactory);
     }
 
     public function processLocal($action, $subaction) {
@@ -74,7 +72,7 @@ class Charts extends MenuItem {
         $cats = $this->chartDBO->getCategories();
         $this->addVar('categories', $cats);
 
-        $dateSpec = $this->request->isUsLocale() ? 'l, F j, Y' : 'l, j F Y';
+        $dateSpec = $this->requestContext->getRequest()->isUsLocale() ? 'l, F j, Y' : 'l, j F Y';
         $this->addVar('dateSpec', $dateSpec);
 
         $weeks = $this->chartDBO->getChartDates(2)->asArray();
@@ -114,7 +112,7 @@ class Charts extends MenuItem {
             3, // dance
             8  // C/X
         ];
-        if (!$this->session->isAuth("r"))
+        if (!$this->requestContext->getSession()->isAuth("r"))
             unset($genres[2]); // 2 is ordinal of reggae chart
 
         foreach ($genres as $genre) {
@@ -140,9 +138,9 @@ class Charts extends MenuItem {
     public function chartWeekly() {
         $station = $this->config->get('station');
     
-        $year = (int)$this->request->getRequestParam("year", 0);
-        $month = (int)$this->request->getRequestParam("month", 0);
-        $day = (int)$this->request->getRequestParam("day", 0);
+        $year = (int)$this->requestContext->getRequest()->getRequestParam("year", 0);
+        $month = (int)$this->requestContext->getRequest()->getRequestParam("month", 0);
+        $day = (int)$this->requestContext->getRequest()->getRequestParam("day", 0);
 
         $check = $this->chartDBO->getChartDates(1)->asArray();
         if (count($check) != 1) {
@@ -150,7 +148,7 @@ class Charts extends MenuItem {
             return;
         }
 
-        $dateSpec = $this->request->isUsLocale() ? 'F j, Y' : 'j F Y';
+        $dateSpec = $this->requestContext->getRequest()->isUsLocale() ? 'F j, Y' : 'j F Y';
         $this->addVar('dateSpec', $dateSpec);
 
         if(!$month) {
@@ -217,7 +215,7 @@ class Charts extends MenuItem {
             3, // dance
             8  // C/X
         ];
-        if (!$this->session->isAuth("r"))
+        if (!$this->requestContext->getSession()->isAuth("r"))
             unset($genres[2]); // 2 is ordinal of reggae chart
 
         foreach ($genres as $genre) {
@@ -234,11 +232,11 @@ class Charts extends MenuItem {
     public function chartMonthly() {
         $station = $this->config->get('station');
     
-        $year = (int)$this->request->getRequestParam("year", 0);
-        $month = (int)$this->request->getRequestParam("month", 0);
-        $day = (int)$this->request->getRequestParam("day", 0);
-        $cyear = (int)$this->request->getRequestParam("cyear", 0);
-        $dnum = (int)$this->request->getRequestParam("dnum", 0);
+        $year = (int)$this->requestContext->getRequest()->getRequestParam("year", 0);
+        $month = (int)$this->requestContext->getRequest()->getRequestParam("month", 0);
+        $day = (int)$this->requestContext->getRequest()->getRequestParam("day", 0);
+        $cyear = (int)$this->requestContext->getRequest()->getRequestParam("cyear", 0);
+        $dnum = (int)$this->requestContext->getRequest()->getRequestParam("dnum", 0);
 
         $config = $this->config->get('chart');
         $earliestYear = array_key_exists('earliest_chart_year', $config)?
@@ -333,8 +331,8 @@ class Charts extends MenuItem {
             $mainLimit = "100";
             $catLimit = "30";
         } else {
-            $mainLimit = $monthly?($this->session->isAuth("f")?"100":"60"):"";
-            $catLimit = $monthly?($this->session->isAuth("f")?"40":"10"):"";
+            $mainLimit = $monthly?($this->requestContext->getSession()->isAuth("f")?"100":"60"):"";
+            $catLimit = $monthly?($this->requestContext->getSession()->isAuth("f")?"40":"10"):"";
         }
 
         $chart = [];
@@ -359,7 +357,7 @@ class Charts extends MenuItem {
         if ($monthly)
             unset($genres[8]); // 8 is ordinal of C/X chart
 
-        if (!$this->session->isAuth("r"))
+        if (!$this->requestContext->getSession()->isAuth("r"))
             unset($genres[2]); // 2 is ordinal of reggae chart
 
         foreach ($genres as $genre) {
@@ -374,10 +372,10 @@ class Charts extends MenuItem {
     }
 
     public function chartEMail() {
-        if ($this->request->getRequestParam("seq") == "update") {
+        if ($this->requestContext->getRequest()->getRequestParam("seq") == "update") {
             $success = true;
             for($i=1; $success && $i<=16; $i++) {
-                $email = $this->request->getPostParam("email$i");
+                $email = $this->requestContext->getRequest()->getPostParam("email$i");
                 if ($email !== null)
                     $success &= $this->chartDBO->updateChartEMail($i, $email);
             }
@@ -386,7 +384,7 @@ class Charts extends MenuItem {
         $addresses = $this->chartDBO->getChartEMail()->asArray();
         $this->addVar('addresses', $addresses);
 
-        if ($this->request->getRequestParam("seq") == "update")
+        if ($this->requestContext->getRequest()->getRequestParam("seq") == "update")
             $this->addVar($success ? 'success' : 'failure', true);
 
         $this->setTemplate('charts/email.html');

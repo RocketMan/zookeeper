@@ -31,11 +31,11 @@ class AssetMinifier extends ResourceHandler {
     protected string $type;
 
     public function __construct(
-        Request $request,
+        RequestContext $requestContext,
     ) {
-        parent::__construct($request);
+        parent::__construct($requestContext);
 
-        $this->type = $request->getAttribute('type');
+        $this->type = $requestContext->getRequest()->getAttribute('type');
     }
 
     protected function getType(): ?string {
@@ -82,7 +82,7 @@ class AssetMinifier extends ResourceHandler {
         header("Content-Type: text/css");
 
         // for HEAD requests, there is nothing more to do
-        if ($this->request->getMethod() == "HEAD")
+        if ($this->requestContext->getRequest()->getMethod() == "HEAD")
             return;
 
         ob_start("ob_gzhandler");
@@ -109,14 +109,14 @@ class AssetMinifier extends ResourceHandler {
 
         // only announce source maps on files which are not already minified
         if (!str_ends_with($target, ".min.js")) {
-            $uri = $this->request->getUri()->getPath();
+            $uri = $this->requestContext->getRequest()->getUri()->getPath();
             $i = strrpos($uri, ".");
             $base = ($i !== false) ? substr($uri, 0, $i) : $uri;
             header("SourceMap: {$base}.map");
         }
 
         // for HEAD requests, there is nothing more to do
-        if ($this->request->getMethod() == "HEAD")
+        if ($this->requestContext->getRequest()->getMethod() == "HEAD")
             return;
 
         ob_start("ob_gzhandler");
@@ -269,11 +269,11 @@ class AssetMinifier extends ResourceHandler {
         header("Content-Type: application/json");
 
         // for HEAD requests, there is nothing more to do
-        if ($this->request->getMethod() == "HEAD")
+        if ($this->requestContext->getRequest()->getMethod() == "HEAD")
             return;
 
         // get (possibly decorated) resource basename
-        $uri = $this->request->getUri()->getPath();
+        $uri = $this->requestContext->getRequest()->getUri()->getPath();
         $i = strrpos($uri, ".");
         $base = ($i !== false) ? substr($uri, 0, $i) : $uri;
 
@@ -332,7 +332,7 @@ class AssetMinifier extends ResourceHandler {
         header("Content-Type: application/javascript");
 
         // for HEAD requests, there is nothing more to do
-        if ($this->request->getMethod() == "HEAD")
+        if ($this->requestContext->getRequest()->getMethod() == "HEAD")
             return;
 
         ob_start("ob_gzhandler");

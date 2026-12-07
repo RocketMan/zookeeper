@@ -25,24 +25,24 @@
 namespace ZK\Controllers;
 
 use ZK\Engine\IChart;
-use ZK\Engine\Request;
+use ZK\Engine\RequestContext;
 
 class ExportAdd implements Controller {
     public function __construct(
         protected IChart $chartDBO,
-        protected Request $request,
+        protected RequestContext $requestContext,
     ) {}
 
     public function processRequest() {
         // Ensure there's a date
-        $date = $this->request->getRequestParam("date");
+        $date = $this->requestContext->getRequest()->getRequestParam("date");
         if(strlen($date) != 10 ||
                         substr($date, 4, 1) != "-" ||
                         substr($date, 7, 1) != "-")
             exit;
         
         // Setup the EOL sequence
-        switch($this->request->getRequestParam("os")) {
+        switch($this->requestContext->getRequest()->getRequestParam("os")) {
             case "win":
                 $eol = "\r\n";
                 break;

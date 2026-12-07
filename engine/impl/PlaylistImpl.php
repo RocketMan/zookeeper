@@ -36,7 +36,6 @@ class PlaylistImpl extends DBO implements IPlaylist {
 
     public function __construct(
         protected Config $config,
-        protected Session $session,
         protected IArtwork $imageDBO,
         protected LoggerInterface $logger,
         protected PDO $pdo,

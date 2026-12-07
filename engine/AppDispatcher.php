@@ -36,7 +36,7 @@ class AppDispatcher implements Dispatcher {
     public function __construct(
         Config $config,
         Container $bootstrapContainer,
-        private Request $request,
+        private RequestContext $requestContext,
     ) {
         $controllerConfig = $config->withConfigFrom('controller_config', 'controllers');
 
@@ -60,7 +60,7 @@ class AppDispatcher implements Dispatcher {
      * dispatch request to the specified controller
      */
     public function processRequest(): void {
-        $controller = $this->request->getRoutingParam('target');
+        $controller = $this->requestContext->getRequest()->getRoutingParam('target');
         $controller = empty($controller) ||
                         !$this->container->has($controller)
                 ? $this->default

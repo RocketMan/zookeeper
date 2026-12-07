@@ -30,8 +30,7 @@ use ZK\Engine\PlaylistEntry;
 use ZK\Engine\Config;
 use ZK\Engine\IChart;
 use ZK\Engine\ILibrary;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 use ZK\UI\UICommon as UI;
 
@@ -70,14 +69,13 @@ class AddManager extends MenuItem {
     private $categoryMapCache; // cache for virtual property 'categoryMap'
 
     public function __construct(
-        protected Request $request,
-        protected Session $session,
-        protected TemplateFactoryUI $templateFactory,
         protected Config $config,
+        protected RequestContext $requestContext,
+        protected TemplateFactoryUI $templateFactory,
         protected IChart $chartDBO,
         protected ILibrary $libraryDBO,
     ) {
-        parent::__construct($session, $templateFactory);
+        parent::__construct($requestContext, $templateFactory);
     }
 
     public function __get($var) {
@@ -92,7 +90,7 @@ class AddManager extends MenuItem {
     public function processLocal($action, $subaction) {
         $extra = "";
         if(!$subaction &&
-                 ($this->session->isAuth("n") || $this->session->isAuth("o")))
+                 ($this->requestContext->getSession()->isAuth("n") || $this->requestContext->getSession()->isAuth("o")))
             $extra .= "<A CLASS='nav' HREF='#top' onClick=window.open('?target=afile')>Print View</A>&nbsp;&nbsp;";
         $extra .= "<SPAN CLASS='sub'><B>Adds Feed:</B></SPAN> <A TYPE='application/rss+xml' HREF='zkrss.php?feed=adds'><IMG SRC='img/rss.png' ALT='rss'></A><BR><IMG SRC='img/blank.gif' WIDTH=1 HEIGHT=2 BORDER=0 ALT=''>";
 
@@ -121,7 +119,7 @@ class AddManager extends MenuItem {
 
         // Mark reviewed albums
         $this->libraryDBO->markAlbumsReviewed($albums);
-        if(!$static && $this->session->isAuth("u"))
+        if(!$static && $this->requestContext->getSession()->isAuth("u"))
             $this->libraryDBO->markAlbumsPlayable($albums);
 
         $this->setTemplate('currents/albums.html');
@@ -138,7 +136,7 @@ class AddManager extends MenuItem {
             $this->addManagerDel();
             break;
         default:
-            if($this->session->isAuth("u"))
+            if($this->requestContext->getSession()->isAuth("u"))
                 $results = $this->chartDBO->getCurrentsWithPlays(date("Y-m-d"));
             else
                 $results = $this->chartDBO->getCurrents(date("Y-m-d"));
@@ -337,7 +335,7 @@ class AddManager extends MenuItem {
         $artist = $_REQUEST["artist"];
         $album = $_REQUEST["album"];
     
-        if($validate && $this->request->getMethod() == 'POST') {
+        if($validate && $this->requestContext->getRequest()->getMethod() == 'POST') {
             // Add the album
             $emitted = false;
             $catstr = "";
@@ -392,7 +390,7 @@ class AddManager extends MenuItem {
     }
     
     private function emitHidden($name, $value) {
-        $post = $this->request->getMethod() == "POST";
+        $post = $this->requestContext->getRequest()->getMethod() == "POST";
     
         if($post)
             $_POST[$name] = $value;
@@ -401,7 +399,7 @@ class AddManager extends MenuItem {
     }
     
     private function emitVars() {
-        $post = $this->request->getMethod() == "POST";
+        $post = $this->requestContext->getRequest()->getMethod() == "POST";
     
         foreach($post?$_POST:$_GET as $key => $value)
             if(empty($this->emitted[$key]))
@@ -493,7 +491,7 @@ class AddManager extends MenuItem {
         $artist = $_REQUEST["artist"];
         $album = $_REQUEST["album"];
     
-        if($validate && $this->request->getMethod() == 'POST') {
+        if($validate && $this->requestContext->getRequest()->getMethod() == 'POST') {
             // Add the album
             $emitted = false;
             $catstr = "";
@@ -612,7 +610,7 @@ class AddManager extends MenuItem {
             $_REQUEST["date"] = $row["adddate"];
         }
     
-        if($id && $this->request->getMethod() == 'POST')
+        if($id && $this->requestContext->getRequest()->getMethod() == 'POST')
             $this->chartDBO->deleteAlbum($id);
         $this->addManagerShowAdd();
     }
@@ -621,7 +619,7 @@ class AddManager extends MenuItem {
         $seq = $_REQUEST["seq"] ?? '';
         $this->addVar('seq', $seq);
 
-        if($seq == "update" && $this->request->getMethod() == 'POST') {
+        if($seq == "update" && $this->requestContext->getRequest()->getMethod() == 'POST') {
             $success = true;
             for($i=1; $success && $i<=self::MAX_CAT_COUNT; $i++) {
                 $name = $_POST["name".$i];
@@ -689,11 +687,11 @@ class AddManager extends MenuItem {
 
                 $vars = [];
                 $vars['albums'] = $albums;
-                $vars['baseUrl'] = $this->request->getBaseUrl();
+                $vars['baseUrl'] = $this->requestContext->getRequest()->getBaseUrl();
                 $vars['entry'] = new PlaylistEntry();
                 $vars['CATMAP'] = $this->categoryMap;
                 $vars['date'] = $date;
-                $vars['dateSpec'] = $this->request->isUsLocale() == 'en_US' ? 'F j, Y' : 'j F Y';
+                $vars['dateSpec'] = $this->requestContext->getRequest()->isUsLocale() == 'en_US' ? 'F j, Y' : 'j F Y';
                 $vars['boundary'] = $boundary;
 
                 $template = $this->templateFactory->load($format == 'tab' ?

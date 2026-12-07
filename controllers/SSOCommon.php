@@ -26,8 +26,7 @@ namespace ZK\Controllers;
 
 use ZK\Engine\Config;
 use ZK\Engine\IUser;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 use ZK\Engine\Zookeeper;
 
 use GuzzleHttp\Client;
@@ -36,8 +35,7 @@ use GuzzleHttp\RequestOptions;
 class SSOCommon {
     public function __construct(
         protected Config $config,
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected IUser $userDBO,
     ) {}
 
@@ -115,18 +113,18 @@ class SSOCommon {
             $access = $row["groups"] . "s";
             $session = md5(uniqid(rand()));
 
-            if($this->request->checkLocal())
+            if($this->requestContext->getRequest()->checkLocal())
                 $access .= 'l';
     
             // Restrict guest accounts to local subnet only
-            if($this->session->checkAccess('d', $access) ||
-                   $this->session->checkAccess('g', $access) &&
-                       !$this->session->checkAccess('l', $access)) {
+            if($this->requestContext->getSession()->checkAccess('d', $access) ||
+                   $this->requestContext->getSession()->checkAccess('g', $access) &&
+                       !$this->requestContext->getSession()->checkAccess('l', $access)) {
                 $session = "";
             } else {
                 // Create a session
                 $this->userDBO->updateLastLogin($row["id"]);
-                $this->session->create($session, $row["name"], $access);
+                $this->requestContext->getSession()->create($session, $row["name"], $access);
             }
             $retval = true;
         }

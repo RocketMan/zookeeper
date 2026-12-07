@@ -27,7 +27,7 @@ namespace ZK\Controllers;
 use DI\FactoryInterface;
 
 use ZK\Engine\Config;
-use ZK\Engine\Request;
+use ZK\Engine\RequestContext;
 use ZK\Engine\TemplateFactory;
 use ZK\UI\TemplateFactoryUI;
 
@@ -140,13 +140,13 @@ class CacheControl implements Controller {
     public function __construct(
         protected Config $config,
         protected FactoryInterface $container,
-        protected Request $request,
+        protected RequestContext $requestContext,
         protected TemplateFactoryXML $templateFactoryXML,
         protected TemplateFactoryUI $templateFactoryUI,
     ) {}
 
     public function processRequest() {
-        if(!$this->request->isCli()) {
+        if(!$this->requestContext->getRequest()->isCli()) {
             http_response_code(400);
             return;
         }
@@ -156,10 +156,10 @@ class CacheControl implements Controller {
             return;
         }
 
-        $this->verbose = $this->request->getRequestParam("verbose", false);
+        $this->verbose = $this->requestContext->getRequest()->getRequestParam("verbose", false);
         $this->base = dirname(__DIR__) . '/';
 
-        switch($this->request->getRequestParam("action", "")) {
+        switch($this->requestContext->getRequest()->getRequestParam("action", "")) {
         case "clean":
         case "clear":
             foreach(self::TEMPLATE_ROOTS as $root => $factory)

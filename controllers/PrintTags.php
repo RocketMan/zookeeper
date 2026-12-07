@@ -25,7 +25,7 @@
 namespace ZK\Controllers;
 
 use ZK\Engine\ILibrary;
-use ZK\Engine\Request;
+use ZK\Engine\RequestContext;
 
 define("_SYSTEM_TTFONTS", dirname(__DIR__)."/fonts/");
 
@@ -63,7 +63,7 @@ class PrintTags implements Controller {
 
     public function __construct(
         protected ILibrary $libraryDBO,
-        protected Request $request,
+        protected RequestContext $requestContext,
     ) {}
 
     protected function loadTags($tags) {
@@ -117,17 +117,17 @@ class PrintTags implements Controller {
     public function processRequest() {
         header("Content-type: application/pdf");
 
-        $form = $this->request->getRequestParam("form", self::LABEL_FORM);
+        $form = $this->requestContext->getRequest()->getRequestParam("form", self::LABEL_FORM);
         if(array_key_exists($form, self::ADDITIONAL_FORMS))
             $form = self::ADDITIONAL_FORMS[$form];
 
-        $inst = $this->request->getRequestParam("inst", $this->request->getBaseUrl());
+        $inst = $this->requestContext->getRequest()->getRequestParam("inst", $this->requestContext->getRequest()->getBaseUrl());
         $url = $inst . self::LINK;
 
         $pdf = new \PDF_Label($form);
         $pdf->AddFont(self::FONT_FACE_TAG, '', self::FONT_FILE_TAG, true);
         $pdf->AddFont(self::FONT_FACE, '', self::FONT_FILE, true);
-        $tags = explode(",", $this->request->getRequestParam("tags", ''));
+        $tags = explode(",", $this->requestContext->getRequest()->getRequestParam("tags", ''));
         if($this->loadTags($tags))
             $pdf->AddFont(self::FONT_FACE_Z, '', self::FONT_FILE_Z, true);
         $pdf->SetCreator("Zookeeper Online");

@@ -29,8 +29,7 @@ use ZK\Engine\IChart;
 use ZK\Engine\IDJ;
 use ZK\Engine\ILibrary;
 use ZK\Engine\IUser;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 use ZK\UI\UICommon as UI;
 
@@ -45,8 +44,7 @@ class UserAdmin extends MenuItem {
     private $subaction;
 
     public function __construct(
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected ChangePass $changePass,
         protected IChart $chartDBO,
@@ -54,7 +52,7 @@ class UserAdmin extends MenuItem {
         protected IUser $userDBO,
         protected ILibrary $libraryDBO,
     ) {
-        parent::__construct($session, $templateFactory);
+        parent::__construct($requestContext, $templateFactory);
     }
 
     public function processLocal($action, $subaction) {
@@ -94,17 +92,17 @@ class UserAdmin extends MenuItem {
     public function updateAirnames() {
         UI::emitJS("js/playlists.pick.js");
 
-        $validate = $this->request->getPostParam("validate", false);
-        $multi = $this->request->getRequestParam("multi", false);
-        $url = $this->request->getRequestParam("url", '');
-        $email = $this->request->getRequestParam("email", '');
-        $airname = $this->request->getRequestParam("airname", '');
-        $name = trim($this->request->getRequestParam("name", ''));
+        $validate = $this->requestContext->getRequest()->getPostParam("validate", false);
+        $multi = $this->requestContext->getRequest()->getRequestParam("multi", false);
+        $url = $this->requestContext->getRequest()->getRequestParam("url", '');
+        $email = $this->requestContext->getRequest()->getRequestParam("email", '');
+        $airname = $this->requestContext->getRequest()->getRequestParam("airname", '');
+        $name = trim($this->requestContext->getRequest()->getRequestParam("name", ''));
 
         if($validate && $airname) {
             // Update DJ info
             $success = $this->djDBO->updateAirname($name,
-                     $this->session->getUser(), $url, $email,
+                     $this->requestContext->getSession()->getUser(), $url, $email,
                      $multi?0:$airname);
             if($success) {
                 echo "<B>Your airname has been updated.</B>\n";
@@ -114,7 +112,7 @@ class UserAdmin extends MenuItem {
             // fall through...
         }
         $airnames = $this->djDBO->getAirnames(
-                     $this->session->getUser(), $airname)->asArray();
+                     $this->requestContext->getSession()->getUser(), $airname)->asArray();
 
         switch(sizeof($airnames)) {
         case 0:
@@ -140,7 +138,7 @@ class UserAdmin extends MenuItem {
     <?php
             // Suppress the account update option for local-only accounts,
             // as they tend to be shared.
-            if($multi && !$this->session->isAuth("g"))
+            if($multi && !$this->requestContext->getSession()->isAuth("g"))
                 echo "  <TR><TD>&nbsp</TD><TD><INPUT id='multi' TYPE=CHECKBOX NAME=multi>&nbsp;Check here to apply the URL and e-mail to all of your DJ airnames</TD></TR>";
     ?>
       <TR><TD COLSPAN=2>&nbsp;</TD></TR>
@@ -185,20 +183,20 @@ class UserAdmin extends MenuItem {
     }
 
     public function manageKeys() {
-        if($this->request->getPostParam("newKey", false)) {
+        if($this->requestContext->getRequest()->getPostParam("newKey", false)) {
             $newKey = sha1(uniqid(rand()));
-            $this->userDBO->addAPIKey($this->session->getUser(), $newKey);
-        } else if($this->request->getPostParam("deleteKey", false)) {
+            $this->userDBO->addAPIKey($this->requestContext->getSession()->getUser(), $newKey);
+        } else if($this->requestContext->getRequest()->getPostParam("deleteKey", false)) {
             $selKeys = [];
-            foreach($this->request->getPostParams() as $key => $value) {
+            foreach($this->requestContext->getRequest()->getPostParams() as $key => $value) {
                 if(substr($key, 0, 2) == "id" && $value == "on")
                     $selKeys[] = substr($key, 2);
             }
             if(sizeof($selKeys))
-                $this->userDBO->deleteAPIKeys($this->session->getUser(), $selKeys);
+                $this->userDBO->deleteAPIKeys($this->requestContext->getSession()->getUser(), $selKeys);
         }
 
-        $keys = $this->userDBO->getAPIKeys($this->session->getUser())->asArray();
+        $keys = $this->userDBO->getAPIKeys($this->requestContext->getSession()->getUser())->asArray();
         $this->setTemplate("apikeys.html");
         $this->addVar("keys", $keys);
     }
@@ -217,14 +215,14 @@ class UserAdmin extends MenuItem {
     }
     
     public function adminUsers() {
-        $seq = $this->request->getRequestParam("seq", '');
-        $uid = $this->request->getRequestParam("uid", 0);
-        $auName = $this->request->getRequestParam("auName", '');
-        $auPass = $this->request->getRequestParam("auPass", '');
-        $auGroups = $this->request->getRequestParam("auGroups", '');
-        $auExpire = $this->request->getRequestParam("auExpire", '');
+        $seq = $this->requestContext->getRequest()->getRequestParam("seq", '');
+        $uid = $this->requestContext->getRequest()->getRequestParam("uid", 0);
+        $auName = $this->requestContext->getRequest()->getRequestParam("auName", '');
+        $auPass = $this->requestContext->getRequest()->getRequestParam("auPass", '');
+        $auGroups = $this->requestContext->getRequest()->getRequestParam("auGroups", '');
+        $auExpire = $this->requestContext->getRequest()->getRequestParam("auExpire", '');
 
-        if($seq == "editUser" && $this->request->getMethod() == 'POST') {
+        if($seq == "editUser" && $this->requestContext->getRequest()->getMethod() == 'POST') {
             // Commit the changes
             $user = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $uid);
             if(sizeof($user)) {
@@ -234,7 +232,7 @@ class UserAdmin extends MenuItem {
                     echo "<B><FONT COLOR=\"#ff0000\">Update user failed.  Try again later.</FONT></B>\n";
             } else
                 echo "<B><FONT COLOR=\"#ff0000\">Invalid user.  Update failed.</FONT></B>\n";
-        } else if($seq == "addUser" && $this->request->getMethod() == 'POST') {
+        } else if($seq == "addUser" && $this->requestContext->getRequest()->getMethod() == 'POST') {
           if($uid) {
              // force dummy password for new user if none supplied
              if(!strlen(trim($auPass)))
@@ -380,11 +378,11 @@ class UserAdmin extends MenuItem {
     }
     
     public function adminAirnames() {
-        $seq = $this->request->getRequestParam("seq", '');
-        $uid = $this->request->getRequestParam("uid", 0);
-        $aid = $this->request->getRequestParam("aid", 0);
+        $seq = $this->requestContext->getRequest()->getRequestParam("seq", '');
+        $uid = $this->requestContext->getRequest()->getRequestParam("uid", 0);
+        $aid = $this->requestContext->getRequest()->getRequestParam("aid", 0);
     
-        if($seq == "editAirname" && $this->request->getMethod() == 'POST') {
+        if($seq == "editAirname" && $this->requestContext->getRequest()->getMethod() == 'POST') {
            if($uid) {
               // Get the airname
               $result = $this->djDBO->getAirnames(0, $aid);

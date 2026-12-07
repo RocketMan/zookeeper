@@ -29,8 +29,7 @@ use ZK\Engine\ILibrary;
 use ZK\Engine\IPlaylist;
 use ZK\Engine\PlaylistEntry;
 use ZK\Engine\PlaylistObserver;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 use ZK\UI\UICommon as UI;
 
@@ -52,17 +51,16 @@ class ExportPlaylist extends CommandTarget implements Controller {
 
     public function __construct(
         protected Formatter $formatter,
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected ILibrary $libraryDBO,
         protected IPlaylist $playlistDBO,
     ) {}
 
     public function processRequest() {
         // Ensure user has selected a playlist
-        $playlist = intval($this->request->getRequestParam("playlist"));
+        $playlist = intval($this->requestContext->getRequest()->getRequestParam("playlist"));
         if($playlist == 0) {
-            $referer = $this->request->getServerParam("HTTP_REFERER");
+            $referer = $this->requestContext->getRequest()->getServerParam("HTTP_REFERER");
             if($referer)
                 header("Location: $referer");
             exit;
@@ -89,7 +87,7 @@ class ExportPlaylist extends CommandTarget implements Controller {
         }
 
         // Emit the result in the requested format
-        $this->process($this->request->getRequestParam("format"), null);
+        $this->process($this->requestContext->getRequest()->getRequestParam("format"), null);
     }
 
     public function processLocal($action, $subaction) {
@@ -97,8 +95,8 @@ class ExportPlaylist extends CommandTarget implements Controller {
     }
 
     public function emitJSON() {
-        header("Location: ".$this->request->getBaseUrl().
-               "api/v1/playlist/".$this->request->getRequestParam("playlist"));
+        header("Location: ".$this->requestContext->getRequest()->getBaseUrl().
+               "api/v1/playlist/".$this->requestContext->getRequest()->getRequestParam("playlist"));
     }
 
     public function emitXML() {
@@ -107,7 +105,7 @@ class ExportPlaylist extends CommandTarget implements Controller {
     
         echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
         if(!$this->records ||
-                !$this->airname && $this->user != $this->session->getUser())
+                !$this->airname && $this->user != $this->requestContext->getSession()->getUser())
             return;
         echo "<playlist>\n";
         echo "  <show name=\"$this->show\"\n";
@@ -175,7 +173,7 @@ class ExportPlaylist extends CommandTarget implements Controller {
         header("Content-disposition: attachment; filename=playlist.csv");
     
         if(!$this->records ||
-                !$this->airname && $this->user != $this->session->getUser())
+                !$this->airname && $this->user != $this->requestContext->getSession()->getUser())
             return;
     
         // emit the show info
@@ -200,7 +198,7 @@ class ExportPlaylist extends CommandTarget implements Controller {
     
     public function emitHTML() {
         list($y,$m,$d) = explode("-", $this->date);
-        $usLocale = $this->request->isUsLocale();
+        $usLocale = $this->requestContext->getRequest()->isUsLocale();
         $dateSpec = $usLocale ? 'D M d, Y ' : 'D d M Y ';
         $displayDate = date($dateSpec, mktime(0,0,0,$m,$d,$y));
         $displayTime = $this->formatter->timeToLocale($this->time);
@@ -223,7 +221,7 @@ class ExportPlaylist extends CommandTarget implements Controller {
 <BODY BGCOLOR="#ffffff">
 <?php 
         if(!$this->records ||
-                !$this->airname && $this->user != $this->session->getUser()) {
+                !$this->airname && $this->user != $this->requestContext->getSession()->getUser()) {
             echo "<B>Sorry, the playlist you have requested does not exist.</B>\n";
             echo "</BODY>\n</HTML>\n";
             return;
@@ -262,7 +260,7 @@ class ExportPlaylist extends CommandTarget implements Controller {
                  htmlentities($entry->getTrack()). "</TD><TD ALIGN=LEFT>" .
                  htmlentities($entry->getAlbum()). "<BR><FONT CLASS=\"sub\">" .
                  htmlentities($entry->getLabel()). "</FONT></TD><TD ALIGN=RIGHT VALIGN=TOP>";
-            if($this->session->isAuth("u") && $entry->getTag())
+            if($this->requestContext->getSession()->isAuth("u") && $entry->getTag())
                  echo htmlentities($entry->getTag());
             echo "</TD></TR>\n";
             $break = false;

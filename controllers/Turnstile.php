@@ -27,8 +27,7 @@ namespace ZK\Controllers;
 use DI\FactoryInterface;
 
 use ZK\Engine\Config;
-use ZK\Engine\Request;
-use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 use ZK\Engine\SharedCache;
 use ZK\Engine\Zookeeper;
 
@@ -226,18 +225,18 @@ class Turnstile implements Controller {
         // Nothing to do if turnstile is disabled or authenticated user
         $config = $this->config->get('turnstile');
         if (!$config || !isset($config['secret']) ||
-                $this->session->isAuth('u'))
+                $this->requestContext->getSession()->isAuth('u'))
             return true;
 
         // Nothing to do if edge prevalidation has already run
         if (($config['prevalidate'] ?? false) &&
-                ($this->request->getServerParam(strtoupper($config['prevalidate']), false)))
+                ($this->requestContext->getRequest()->getServerParam(strtoupper($config['prevalidate']), false)))
             return true;
 
-        $cookie = $this->request->getCookie('turnstile');
+        $cookie = $this->requestContext->getRequest()->getCookie('turnstile');
         if (!$cookie) {
             // allow whitelisted traffic through
-            $addr = explode(',', $this->request->getServerParam('REMOTE_ADDR'))[0];
+            $addr = explode(',', $this->requestContext->getRequest()->getServerParam('REMOTE_ADDR'))[0];
             $domain = $this->cache->get($addr);
             if (!$domain) {
                 $domain = self::dnslookup($addr,
@@ -284,7 +283,7 @@ class Turnstile implements Controller {
         }
 
         // validate the signature
-        $addr = ($config['remoteip'] ?? self::INCLUDE_CLIENT_ADDR) ? '|' . $this->request->getServerParam('REMOTE_ADDR', '') : '';
+        $addr = ($config['remoteip'] ?? self::INCLUDE_CLIENT_ADDR) ? '|' . $this->requestContext->getRequest()->getServerParam('REMOTE_ADDR', '') : '';
         $payload = ($token->uuid ?? '') . '|' . $expires . $addr;
         $signature = hash_hmac('sha256', $payload, $config['secret']);
         return hash_equals($signature, $token->signature ?? '');
@@ -293,8 +292,7 @@ class Turnstile implements Controller {
     public function __construct(
         protected Config $config,
         protected FactoryInterface $container,
-        protected Request $request,
-        protected Session $session,
+        protected RequestContext $requestContext,
         protected SharedCache $cache,
     ) {}
 
@@ -303,7 +301,7 @@ class Turnstile implements Controller {
         if (!$config || !isset($config['sitekey']))
             return;
 
-        $qs = $this->request->getQueryParams();
+        $qs = $this->requestContext->getRequest()->getQueryParams();
         $token = $qs['token'] ?? false;
 
         if($token) {
@@ -330,7 +328,7 @@ class Turnstile implements Controller {
                         && in_array('invalid-input-response', $codes)) {
                     // create cookie and redirect
                     $expires = time() + self::TTL_SECONDS;
-                    $addr = ($config['remoteip'] ?? self::INCLUDE_CLIENT_ADDR) ? '|' . $this->request->getServerParam('REMOTE_ADDR', '') : '';
+                    $addr = ($config['remoteip'] ?? self::INCLUDE_CLIENT_ADDR) ? '|' . $this->requestContext->getRequest()->getServerParam('REMOTE_ADDR', '') : '';
                     $payload = $uuid . '|' . $expires . $addr;
                     $signature = hash_hmac('sha256', $payload, $config['secret']);
                     $cookie = base64_encode(json_encode([
@@ -345,8 +343,8 @@ class Turnstile implements Controller {
                     setcookie('turnstile', $cookie, [
                         'expires' => $expires,
                         'path' => '/',
-                        'domain' => $this->request->getServerParam('SERVER_NAME'),
-                        'secure' => $this->session->isSecure(),
+                        'domain' => $this->requestContext->getRequest()->getServerParam('SERVER_NAME'),
+                        'secure' => $this->requestContext->getSession()->isSecure(),
                         'httponly' => true,
                         'samesite' => 'lax'
                     ]);
@@ -354,8 +352,8 @@ class Turnstile implements Controller {
                     if(!$json->success)
                         error_log("Turnstile validation warning: " . implode(', ', $codes));
 
-                    $location = ($qs['location'] ?? '') ?: $this->request->getBaseUrl();
-                    $this->request->doHttpRedirect($location, []);
+                    $location = ($qs['location'] ?? '') ?: $this->requestContext->getRequest()->getBaseUrl();
+                    $this->requestContext->getRequest()->doHttpRedirect($location, []);
                     exit;
                 } else {
                     error_log("Turnstile validation failed: " . implode(', ', $codes));
@@ -373,7 +371,7 @@ class Turnstile implements Controller {
         } else {
             // check that cookies are enabled
             if($qs["checkCookie"] ?? false) {
-                if($this->request->getCookie("testcookie")) {
+                if($this->requestContext->getRequest()->getCookie("testcookie")) {
                     // the cookie test was successful!
 
                     // do the Turnstile challenge
@@ -394,8 +392,8 @@ class Turnstile implements Controller {
                     'checkCookie' => 1,
                     'location' => $qs['location'] ?? '',
                 ];
-                $target = $this->request->getBaseUrl();
-                $this->request->doHttpRedirect($target, $rq);
+                $target = $this->requestContext->getRequest()->getBaseUrl();
+                $this->requestContext->getRequest()->doHttpRedirect($target, $rq);
                 exit;
             }
         }
