@@ -222,10 +222,11 @@ class Turnstile implements Controller {
     }
 
     public function validate(): bool {
-        // Nothing to do if turnstile is disabled or authenticated user
+        // Nothing to do if turnstile is disabled or authenticated user or cli
         $config = $this->config->get('turnstile');
         if (!$config || !isset($config['secret']) ||
-                $this->requestContext->getSession()->isAuth('u'))
+                $this->requestContext->getSession()->isAuth('u') ||
+                $this->requestContext->getRequest()->isCli())
             return true;
 
         // Nothing to do if edge prevalidation has already run
