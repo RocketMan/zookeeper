@@ -59,7 +59,7 @@ class Home extends MenuItem {
 
     public function recentSpins() {
         $plays = $this->playlistDBO->getPlaysBefore($this->requestContext->getRequest()->getRequestParam("before"), $this->requestContext->getRequest()->getRequestParam("count", self::DEFAULT_COUNT));
-        echo json_encode($plays);
+        $this->requestContext->getResponse()->setContent(json_encode($plays));
     }
 
     protected function makeDatePicker() {
@@ -91,7 +91,7 @@ class Home extends MenuItem {
     public function getTimes() {
         $this->setTemplate('onnow.html');
         $this->makeTimePicker($this->requestContext->getRequest()->getRequestParam("date"));
-        echo json_encode([ "times" => $this->render('time') ]);
+        $this->requestContext->getResponse()->setContent(json_encode([ "times" => $this->render('time') ]));
     }
 
     public function emitHome() {

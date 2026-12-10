@@ -152,14 +152,15 @@ class UIController implements Controller {
         $this->action = $this->requestContext->getRequest()->getRoutingParam('action');
         $this->subaction = $this->requestContext->getRequest()->getRoutingParam('subaction');
 
-        $this->preProcessRequest();
+        if (!$this->preProcessRequest())
+            return;
 
         $isJson = substr($this->requestContext->getRequest()->getServerParam('HTTP_ACCEPT', ''), 0, 16) === 'application/json';
-        ob_start("ob_gzhandler");
-        header("X-Powered-By: " . Zookeeper::UA);
-        header("Cache-Control: no-store");
+        $response = $this->requestContext->getResponse();
+        $response->addHeader("X-Powered-By", Zookeeper::UA);
+        $response->addHeader("Cache-Control", "no-store");
         if ($isJson) {
-            header("Content-Type: application/json");
+            $response->addHeader("Content-Type", "application/json");
             $this->dispatch();
         } else {
             ob_start();
@@ -169,12 +170,11 @@ class UIController implements Controller {
 
             $this->templateFact->setContext($this->composeMenu($this->action), $this->menuItem, $data, $this->action, $this->subaction);
             $template = $this->templateFact->load('index.html');
-            echo $template->render($this->menuItem ? $this->menuItem->getTemplateVars() : []);
+            $response->setContent($template->render($this->menuItem ? $this->menuItem->getTemplateVars() : []));
         }
-        ob_end_flush(); // ob_gzhandler
     }
 
-    protected function preProcessRequest() {
+    protected function preProcessRequest(): bool {
         // Validate the requested action is authorized
         if(!empty($this->action) &&
                 !$this->isActionAuth($this->action) &&
@@ -186,14 +186,14 @@ class UIController implements Controller {
         // Turnstile validation
         if(!$this->turnstile->validate()) {
             // preset the test cookie to avoid an additional redirect
-            setcookie('testcookie', 'testcookie');
+            $this->requestContext->getResponse()->setCookie('testcookie', 'testcookie');
             $rq = [
                 'target' => 'turnstile',
                 'checkCookie' => 1,
                 'location' => $this->requestContext->getRequest()->getRequestTarget(),
             ];
-            $this->requestContext->getRequest()->doHttpRedirect($this->requestContext->getRequest()->getBaseUrl(), $rq);
-            exit;
+            $this->requestContext->getResponse()->doHttpRedirect($this->requestContext->getRequest()->getBaseUrl(), $rq);
+            return false;
         }
 
         // Setup/teardown a session
@@ -202,15 +202,16 @@ class UIController implements Controller {
             if(!$this->requestContext->getSession()->isAuth("u") &&
                     ($user = $this->requestContext->getRequest()->getRequestParam("user")) &&
                     ($pass = $this->requestContext->getRequest()->getRequestParam("password")))
-                $this->doLogin($user, $pass);
+                if (!$this->doLogin($user, $pass))
+                    return false;
             break;
         case "ssoOptions":
             if($this->doSSOOptions())
-                exit;
+                return false;
             break;
         case "login":
             if($this->checkCookiesEnabled())
-                exit;
+                return false;
             break;
         case "logout":
             $this->doLogout();
@@ -223,13 +224,13 @@ class UIController implements Controller {
                 'n' => $this->requestContext->getRequest()->getRequestParam('search', ''),
             ];
 
-            $this->requestContext->getRequest()->doHttpRedirect(
+            $this->requestContext->getResponse()->doHttpRedirect(
                 $this->requestContext->getRequest()->getBaseUrl(),
                 $params,
                 301, // 301 Moved Permanently
             );
 
-            exit;
+            return false;
         case "viewDJReviews":
             // redirect DJ review URLs from v2.x
             $params = [
@@ -239,13 +240,13 @@ class UIController implements Controller {
                 'viewuser' => $this->requestContext->getRequest()->getRequestParam('n', ''),
             ];
 
-            $this->requestContext->getRequest()->doHttpRedirect(
+            $this->requestContext->getResponse()->doHttpRedirect(
                 $this->requestContext->getRequest()->getBaseUrl(),
                 $params,
                 301, // 301 Moved Permanently
             );
 
-            exit;
+            return false;
         case "viewList":
         case "viewListById":
         case "viewDJ":
@@ -257,13 +258,13 @@ class UIController implements Controller {
             $params["subaction"] = $params["action"];
             $params["action"] = "";
 
-            $this->requestContext->getRequest()->doHttpRedirect(
+            $this->requestContext->getResponse()->doHttpRedirect(
                 $this->requestContext->getRequest()->getBaseUrl(),
                 $params,
                 301, // 301 Moved Permanently
             );
 
-            exit;
+            return false;
         case "viewDate":
             // redirect playlist URLs from the legacy date picker
             $pid = $this->requestContext->getRequest()->getRequestParam("playlist");
@@ -273,14 +274,16 @@ class UIController implements Controller {
             if ($pid)
                 $params['playlist'] = $pid;
 
-            $this->requestContext->getRequest()->doHttpRedirect(
+            $this->requestContext->getResponse()->doHttpRedirect(
                 $this->requestContext->getRequest()->getBaseUrl(),
                 $params,
                 301, // 301 Moved Permanently
             );
 
-            exit;
+            return false;
         }
+
+        return true;
     }
 
     protected function emitMain() {
@@ -440,7 +443,7 @@ class UIController implements Controller {
                 // the cookie test was successful!
 
                 // clear the test cookie
-                setcookie("testcookie", "", time() - 3600);
+                $this->requestContext->getResponse()->setCookie("testcookie", "", time() - 3600);
                 return false;
             } else {
                 // cookies are not enabled; alert user
@@ -448,7 +451,7 @@ class UIController implements Controller {
             }
         } else {
             // send a test cookie
-            setcookie("testcookie", "testcookie");
+            $this->requestContext->getResponse()->setCookie("testcookie", "testcookie");
             $rq = [
                 "action" => "login",
                 "checkCookie" => 1,
@@ -457,11 +460,11 @@ class UIController implements Controller {
         }
 
         // do the redirection
-        $this->requestContext->getRequest()->doHttpRedirect($this->requestContext->getRequest()->getBaseUrl(), $rq);
+        $this->requestContext->getResponse()->doHttpRedirect($this->requestContext->getRequest()->getBaseUrl(), $rq);
         return true;
     }
 
-    protected function doLogin($user, $password) {
+    protected function doLogin($user, $password): bool {
         $access = '';
         if($this->userDBO->validatePassword($user, $password, 1, $access)) {
             if($this->requestContext->getRequest()->checkLocal())
@@ -471,7 +474,7 @@ class UIController implements Controller {
             if($this->requestContext->getSession()->checkAccess('d', $access) ||
                    $this->requestContext->getSession()->checkAccess('g', $access) &&
                         !$this->requestContext->getSession()->checkAccess('l', $access)) {
-                return;
+                return true;
             }
     
             // Create a session
@@ -480,10 +483,12 @@ class UIController implements Controller {
 
             $location = $this->requestContext->getRequest()->getRequestParam('location', '');
             if ($location) {
-                header("Location: " . $location, true, 307);
-                exit;
+                $this->requestContext->getResponse()->doHttpRedirect($location, []);
+                return false;
             }
         }
+
+        return true;
     }
     
     protected function doLogout() {
@@ -492,10 +497,10 @@ class UIController implements Controller {
 
         $host = $this->requestContext->getRequest()->getUri()->getHost();
         if ($this->ssoUser)
-            setcookie("dn", base64_encode($this->requestContext->getSession()->getDN()), 0, "/", $host);
+            $this->requestContext->getResponse()->setCookie("dn", base64_encode($this->requestContext->getSession()->getDN()), 0, "/", $host);
         else if ($dn = $this->requestContext->getRequest()->getCookie("dn")) {
             $this->dn = base64_decode($dn);
-            setcookie("dn", "", time() - 3600, "/", $host);
+            $this->requestContext->getResponse()->setCookie("dn", "", time() - 3600, "/", $host);
         }
     
         // Kill the session
@@ -547,7 +552,7 @@ class UIController implements Controller {
                     "action" => '',
                     "access" => $access
                 );
-                $this->requestContext->getRequest()->doHttpRedirect($location, $rq);
+                $this->requestContext->getResponse()->doHttpRedirect($location, $rq);
                 return true;
             }
         }

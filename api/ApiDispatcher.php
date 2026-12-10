@@ -43,22 +43,24 @@ class ApiDispatcher implements Dispatcher {
 
     protected function isPreflight() {
         $preflight = $this->requestContext->getRequest()->getMethod() == "OPTIONS";
+        $response = $this->requestContext->getResponse();
+
         if ($preflight)
-            http_response_code(204); // 204 No Content
+            $response->setStatusCode(204); // 204 No Content
 
         $origin = $this->requestContext->getRequest()->getServerParam('HTTP_ORIGIN');
         if ($origin) {
             foreach ($this->config->getAppConfig()->get('allowed_domains') as $domain) {
                 if (preg_match("/" . preg_quote($domain) . "$/", $origin)) {
-                    header("Access-Control-Allow-Origin: $origin");
-                    header("Access-Control-Allow-Credentials: true");
+                    $response->addHeader("Access-Control-Allow-Origin", $origin);
+                    $response->addHeader("Access-Control-Allow-Credentials", "true");
                     break;
                 }
             }
 
             if ($preflight) {
-                header("Access-Control-Allow-Methods: " . self::CORS_METHODS);
-                header("Access-Control-Max-Age: " . self::CORS_MAX_AGE);
+                $response->addHeader("Access-Control-Allow-Methods", self::CORS_METHODS);
+                $response->addHeader("Access-Control-Max-Age", self::CORS_MAX_AGE);
             }
         }
 
@@ -90,14 +92,11 @@ class ApiDispatcher implements Dispatcher {
             $response = $apiServer->handleException($e);
         }
 
-        header("HTTP/1.1 " . $response->status());
-        header("X-Powered-By: " . Zookeeper::UA);
-        foreach ($response->headers()->all() as $header => $value)
-            header("$header: $value");
-
-        ob_start("ob_gzhandler");
-        echo $apiServer->createResponseBody($response);
-        ob_end_flush();
+        $contextResponse = $this->requestContext->getResponse();
+        $contextResponse->setStatusCode($response->status());
+        $contextResponse->addHeader("X-Powered-By", Zookeeper::UA);
+        $contextResponse->addHeaders($response->headers()->all());
+        $contextResponse->setContent($apiServer->createResponseBody($response));
     }
 
     public function processRequest(): void {

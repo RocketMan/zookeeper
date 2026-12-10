@@ -78,54 +78,47 @@ class AssetMinifier extends ResourceHandler {
         }
     }
 
+    // function for compressing the CSS as tightly as possible
+    // Adapted from: https://gist.github.com/Xeoncross/2407286
+    private function compressCSS(string $text): string {
+        // Remove CSS comments
+        $buffer = preg_replace('!/\*[^*]*\*+([^/][^*]*\*+)*/!', '', $text);
+
+        // Remove tabs, spaces, newlines, etc.
+        $buffer = str_replace(
+            ["\r\n", "\r", "\n", "\t", '  ', '    ', '    '], '', $buffer);
+        return $buffer;
+    }
+
     protected function minifyCSS(string $target): void {
-        header("Content-Type: text/css");
+        $this->requestContext->getResponse()->addHeader("Content-Type", "text/css");
 
         // for HEAD requests, there is nothing more to do
         if ($this->requestContext->getRequest()->getMethod() == "HEAD")
             return;
 
-        ob_start("ob_gzhandler");
-
-        // function for compressing the CSS as tightly as possible
-        // Adapted from: https://gist.github.com/Xeoncross/2407286
-        ob_start(function ($buffer) {
-            // Remove CSS comments
-            $buffer = preg_replace('!/\*[^*]*\*+([^/][^*]*\*+)*/!', '', $buffer);
-            // Remove tabs, spaces, newlines, etc.
-            $buffer = str_replace(
-                ["\r\n", "\r", "\n", "\t", '  ', '    ', '    '], '', $buffer);
-            return $buffer;
-        });
-
-        echo file_get_contents($target);
-
-        ob_end_flush(); // compress
-        ob_end_flush(); // ob_gzhandler
+        $this->requestContext->getResponse()->setContent(
+            $this->compressCSS(file_get_contents($target))
+        );
     }
 
     protected function minifyJS(string $target): void {
-        header("Content-Type: application/javascript");
+        $response = $this->requestContext->getResponse();
+        $response->addHeader("Content-Type", "application/javascript");
 
         // only announce source maps on files which are not already minified
         if (!str_ends_with($target, ".min.js")) {
             $uri = $this->requestContext->getRequest()->getUri()->getPath();
             $i = strrpos($uri, ".");
             $base = ($i !== false) ? substr($uri, 0, $i) : $uri;
-            header("SourceMap: {$base}.map");
+            $response->addHeader("SourceMap", "{$base}.map");
         }
 
         // for HEAD requests, there is nothing more to do
         if ($this->requestContext->getRequest()->getMethod() == "HEAD")
             return;
 
-        ob_start("ob_gzhandler");
-        ob_start([JSMin::class, 'minify']);
-
-        echo file_get_contents($target);
-
-        ob_end_flush(); // JSMin::minify
-        ob_end_flush(); // ob_gzhandler
+        $response->setContent(JSMin::minify(file_get_contents($target)));
     }
 
     /**
@@ -266,7 +259,8 @@ class AssetMinifier extends ResourceHandler {
     }
 
     protected function emitMap(string $target): void {
-        header("Content-Type: application/json");
+        $response = $this->requestContext->getResponse();
+        $response->addHeader("Content-Type", "application/json");
 
         // for HEAD requests, there is nothing more to do
         if ($this->requestContext->getRequest()->getMethod() == "HEAD")
@@ -323,20 +317,20 @@ class AssetMinifier extends ResourceHandler {
         }
 
         // generate the source map JSON
-        ob_start("ob_gzhandler");
+        ob_start();
         $map->save('php://output', 0);
-        ob_end_flush(); // ob_gzhandler
+        $response->setContent(ob_get_contents());
+        ob_end_clean();
     }
 
     protected function emitSource(string $target): void {
-        header("Content-Type: application/javascript");
+        $response = $this->requestContext->getResponse();
+        $response->addHeader("Content-Type", "application/javascript");
 
         // for HEAD requests, there is nothing more to do
         if ($this->requestContext->getRequest()->getMethod() == "HEAD")
             return;
 
-        ob_start("ob_gzhandler");
-        echo file_get_contents($target);
-        ob_end_flush(); // ob_gzhandler
+        $response->setContent(file_get_contents($target));
     }
 }

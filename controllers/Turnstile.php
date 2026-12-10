@@ -278,7 +278,7 @@ class Turnstile implements Controller {
         // check that the token has not expired
         $expires = $token->expires ?? 0;
         if (time() > $expires) {
-            setcookie('turnstile', '', time() - 3600);
+            $this->requestContext->getResponse()->setCookie('turnstile', '', time() - 3600);
             return false;
         }
 
@@ -338,9 +338,9 @@ class Turnstile implements Controller {
                     ]));
 
                     // clear the test cookie
-                    setcookie('testcookie', '', time() - 3600);
+                    $this->requestContext->getResponse()->setCookie('testcookie', '', time() - 3600);
 
-                    setcookie('turnstile', $cookie, [
+                    $this->requestContext->getResponse()->setCookie('turnstile', $cookie, [
                         'expires' => $expires,
                         'path' => '/',
                         'domain' => $this->requestContext->getRequest()->getServerParam('SERVER_NAME'),
@@ -353,8 +353,8 @@ class Turnstile implements Controller {
                         error_log("Turnstile validation warning: " . implode(', ', $codes));
 
                     $location = ($qs['location'] ?? '') ?: $this->requestContext->getRequest()->getBaseUrl();
-                    $this->requestContext->getRequest()->doHttpRedirect($location, []);
-                    exit;
+                    $this->requestContext->getResponse()->doHttpRedirect($location, []);
+                    return;
                 } else {
                     error_log("Turnstile validation failed: " . implode(', ', $codes));
                     $message = "Validation failed";
@@ -386,15 +386,15 @@ class Turnstile implements Controller {
                 }
             } else {
                 // send a test cookie
-                setcookie('testcookie', 'testcookie');
+                $this->requestContext->getResponse()->setCookie('testcookie', 'testcookie');
                 $rq = [
                     'target' => 'turnstile',
                     'checkCookie' => 1,
                     'location' => $qs['location'] ?? '',
                 ];
                 $target = $this->requestContext->getRequest()->getBaseUrl();
-                $this->requestContext->getRequest()->doHttpRedirect($target, $rq);
-                exit;
+                $this->requestContext->getResponse()->doHttpRedirect($target, $rq);
+                return;
             }
         }
 
@@ -402,7 +402,7 @@ class Turnstile implements Controller {
             'default' => 'html',
         ]);
         $template = $templateFactory->load($templateName);
-        header("Content-type: text/html; charset=UTF-8");
-        echo $template->render($params);
+        $this->requestContext->getResponse()->addHeader("Content-type", "text/html; charset=UTF-8");
+        $this->requestContext->getResponse()->setContent($template->render($params));
     }
 }

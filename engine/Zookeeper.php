@@ -62,7 +62,7 @@ class Zookeeper {
         $this->container = $builder->build();
     }
 
-    public function processRequest(ServerRequestInterface $request) {
+    public function processRequest(ServerRequestInterface $request): Response {
         $request = $this->container->make(RequestImpl::class, [
             'delegate' => $request,
         ]);
@@ -72,6 +72,7 @@ class Zookeeper {
         );
 
         $pushed = false;
+        $response = null;
 
         try {
             [ $request, $route ] = $router->route(
@@ -82,21 +83,21 @@ class Zookeeper {
             $pushed = $this->requestContext->push($request);
 
             $dispatcher = $this->container->get($route);
-            if ($dispatcher instanceof Dispatcher) {
+            if ($dispatcher instanceof Dispatcher)
                 $dispatcher->processRequest();
-                return;
-            }
-
-            throw new \Exception("Invalid route '$route'");
+            else
+                throw new \Exception("Invalid route '$route'");
         } catch(RouteException $e) {
             // requested resource does not match any of our routes
-            http_response_code(404);
+            $response = new Response()->setStatusCode(404);
 
             if (php_sapi_name() === 'cli')
                 fwrite(STDERR, $e->getMessage() . PHP_EOL);
         } finally {
             if ($pushed)
-                $this->requestContext->pop();
+                $response = $this->requestContext->pop();
         }
+
+        return $response;
     }
 }

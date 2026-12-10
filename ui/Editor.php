@@ -37,6 +37,7 @@ use ZK\Engine\Zookeeper;
 use ZK\UI\UICommon as UI;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\ServerRequest;
 use GuzzleHttp\RequestOptions;
 
 class Editor extends MenuItem {
@@ -164,12 +165,13 @@ class Editor extends MenuItem {
 
     public function __construct(
         protected Config $config,
-	protected RequestContext $requestContext,
+        protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected DeepStorage $deepStorage,
         protected IEditor $editorDBO,
         protected IArtwork $imageDBO,
         protected ILibrary $libraryDBO,
+        protected Zookeeper $theApp,
     ) {
         parent::__construct($requestContext, $templateFactory);
     }
@@ -1584,10 +1586,12 @@ class Editor extends MenuItem {
         $template = $info('use_template');
         if($template) {
             $inst = urlencode($this->requestContext->getRequest()->getBaseUrl());
-            $pdf = popen(dirname(__DIR__) .
-                                  "/zk print form=$template tags=$tag inst=$inst", "r");
-            $output = stream_get_contents($pdf);
-            pclose($pdf);
+            $request = new ServerRequest(
+                "GET",
+                "/?target=print&form=$template&tags=$tag&inst=$inst",
+            );
+
+            $output = $this->theApp->processRequest($request)->getContent();
         } else
             $output = $this->makeLabel($tag, $charset,
                                   $info('darkness'),

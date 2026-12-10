@@ -115,19 +115,19 @@ class PrintTags implements Controller {
     }
 
     public function processRequest() {
-        header("Content-type: application/pdf");
+        $request = $this->requestContext->getRequest();
 
-        $form = $this->requestContext->getRequest()->getRequestParam("form", self::LABEL_FORM);
+        $form = $request->getRequestParam("form", self::LABEL_FORM);
         if(array_key_exists($form, self::ADDITIONAL_FORMS))
             $form = self::ADDITIONAL_FORMS[$form];
 
-        $inst = $this->requestContext->getRequest()->getRequestParam("inst", $this->requestContext->getRequest()->getBaseUrl());
+        $inst = $request->getRequestParam("inst", $request->getBaseUrl());
         $url = $inst . self::LINK;
 
         $pdf = new \PDF_Label($form);
         $pdf->AddFont(self::FONT_FACE_TAG, '', self::FONT_FILE_TAG, true);
         $pdf->AddFont(self::FONT_FACE, '', self::FONT_FILE, true);
-        $tags = explode(",", $this->requestContext->getRequest()->getRequestParam("tags", ''));
+        $tags = explode(",", $request->getRequestParam("tags", ''));
         if($this->loadTags($tags))
             $pdf->AddFont(self::FONT_FACE_Z, '', self::FONT_FILE_Z, true);
         $pdf->SetCreator("Zookeeper Online");
@@ -168,6 +168,8 @@ class PrintTags implements Controller {
             }
         }
 
-        $pdf->Output();
+        $response = $this->requestContext->getResponse();
+        $response->addHeader("Content-type", "application/pdf");
+        $response->setContent($pdf->Output('S'));
     }
 }

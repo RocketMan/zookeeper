@@ -94,12 +94,13 @@ class Challenge implements Controller {
         $payload = $challenge . '|' . $expires . '|' . self::DIFFICULTY . $addr;
         $signature = hash_hmac('sha256', $payload, $secret);
 
-        header('Content-Type: application/json');
-        echo json_encode([
+        $response = $this->requestContext->getResponse();
+        $response->addHeader('Content-Type', 'application/json');
+        $response->setContent(json_encode([
             "challenge"  => $secret ? $challenge : 0,
             "difficulty" => self::DIFFICULTY,
             "expires"    => $expires,
             "signature"  => $signature
-        ]);
+        ]));
     }
 }

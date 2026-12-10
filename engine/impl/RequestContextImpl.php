@@ -26,14 +26,21 @@ namespace ZK\Engine;
 
 class RequestContextImpl implements RequestContext {
     protected array $requests = [];
+    protected array $responses = [];
 
     public function push(Request $request): static {
         $this->requests[] = $request;
+        $this->responses[] = new Response();
         return $this;
     }
 
-    public function pop(): ?Request {
-        return $this->requests ? array_pop($this->requests) : null;
+    public function pop(): ?Response {
+        if ($this->requests) {
+            array_pop($this->requests);
+            return array_pop($this->responses);
+        }
+
+        return null;
     }
 
     public function getRequest(): Request {
@@ -44,7 +51,25 @@ class RequestContextImpl implements RequestContext {
         throw new \LogicException("no active request");
     }
 
-    public function getSession(): Session {
-        return $this->getRequest()->getSession();
+    public function getMainRequest(): Request {
+        $count = count($this->requests);
+        if ($count)
+            return $this->requests[0];
+
+        throw new \LogicException("no active request");
+    }
+
+    public function getSession(bool $subrequest = false): Session {
+        return $subrequest
+            ? $this->getRequest()->getSession()
+            : $this->getMainRequest()->getSession();
+    }
+
+    public function getResponse(): Response {
+        $count = count($this->responses);
+        if ($count)
+            return $this->responses[$count - 1];
+
+        throw new \LogicException("no active request");
     }
 }

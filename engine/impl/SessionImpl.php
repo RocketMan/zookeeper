@@ -41,7 +41,7 @@ class SessionImpl extends DBO implements Session {
         protected IUserAuth $userDBO,
         protected Challenge $challenger,
         protected PDO $pdo,
-        protected Request $request,
+        protected RequestContext $requestContext,
     ) {
         parent::__construct($pdo);
 
@@ -49,7 +49,7 @@ class SessionImpl extends DBO implements Session {
         //
         // As the state they represent may differ between instances,
         // we must scope the session cookie to each instance.
-        $uri = $request->getUri();
+        $uri = $requestContext->getRequest()->getUri();
         if(!empty($uri->getPort())) {
             $port = $uri->getPort();
             switch($port) {
@@ -64,15 +64,15 @@ class SessionImpl extends DBO implements Session {
             }
         }
 
-        $this->secure = $request->getClientScheme() == 'https';
+        $this->secure = $requestContext->getRequest()->getClientScheme() == 'https';
 
         // we no longer accept the session ID as a request parameter;
         // it must be delievered in the request header as a cookie.
-        if($cookie = $request->getCookie($this->sessionCookieName))
+        if($cookie = $requestContext->getRequest()->getCookie($this->sessionCookieName))
             $this->validate($cookie);
-        else if($apikey = $request->getServerParam('HTTP_X_APIKEY'))
+        else if($apikey = $requestContext->getRequest()->getServerParam('HTTP_X_APIKEY'))
             $this->authorizeApiKey($apikey);
-        else if($challenge = $request->getServerParam('HTTP_X_CHALLENGE'))
+        else if($challenge = $requestContext->getRequest()->getServerParam('HTTP_X_CHALLENGE'))
             $this->challenge = $this->challenger->validate($challenge);
     }
 
@@ -84,10 +84,10 @@ class SessionImpl extends DBO implements Session {
         // help prevent CSRF attacks with SameSite cookie flag
         // 'SameSite=Lax' omits the cookie in cross-site POST requests
         // see https://portswigger.net/web-security/csrf/samesite-cookies
-        setcookie($this->sessionCookieName, $session, [
+        $this->requestContext->getResponse()->setCookie($this->sessionCookieName, $session, [
             'expires' => 0,
             'path' => '/',
-            'domain' => $this->request->getUri()->getHost(),
+            'domain' => $this->requestContext->getRequest()->getUri()->getHost(),
             'secure' => $this->secure,
             'httponly' => true,
             'samesite' => 'lax'
@@ -96,11 +96,11 @@ class SessionImpl extends DBO implements Session {
 
     private function clearSessionCookie(): void {
         // Clear the session cookie, if any
-        if(!empty($this->request->getCookie($this->sessionCookieName))) {
-            setcookie($this->sessionCookieName, "", [
+        if(!empty($this->requestContext->getRequest()->getCookie($this->sessionCookieName))) {
+            $this->requestContext->getResponse()->setCookie($this->sessionCookieName, "", [
                 'expires' => time() - 3600,
                 'path' => '/',
-                'domain' => $this->request->getUri()->getHost(),
+                'domain' => $this->requestContext->getRequest()->getUri()->getHost(),
                 'secure' => $this->secure,
                 'httponly' => true,
                 'samesite' => 'lax'
@@ -173,7 +173,7 @@ class SessionImpl extends DBO implements Session {
         $user = preg_match("/^[0-9a-f]+$/", $apikey) ?
                     $this->userDBO->lookupAPIKey($apikey) : null;
         if($user) {
-            $access = $user['groups'] . ($this->request->checkLocal()?'l':'');
+            $access = $user['groups'] . ($this->requestContext->getRequest()->checkLocal()?'l':'');
 
             // Reject disabled and non-local guest accounts
             if($this->checkAccess('d', $access) ||

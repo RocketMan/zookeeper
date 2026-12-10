@@ -36,11 +36,11 @@ class ExportAdd implements Controller {
     public function processRequest() {
         // Ensure there's a date
         $date = $this->requestContext->getRequest()->getRequestParam("date");
-        if(strlen($date) != 10 ||
+        if(!$date || strlen($date) != 10 ||
                         substr($date, 4, 1) != "-" ||
                         substr($date, 7, 1) != "-")
-            exit;
-        
+            return;
+
         // Setup the EOL sequence
         switch($this->requestContext->getRequest()->getRequestParam("os")) {
             case "win":
@@ -53,36 +53,38 @@ class ExportAdd implements Controller {
                 $eol = "\n";
                 break;
         }
-        
-        header("Content-type: application/csv");
-        header("Content-disposition: attachment; filename=add.csv");
-        
+
+        $response = $this->requestContext->getResponse();
+        $response->addHeader("Content-type", "application/csv");
+        $response->addHeader("Content-disposition", "attachment; filename=add.csv");
+
         // Get the chart categories
         $cats = $this->chartDBO->getCategories();
-        
+
         // Get the add records
         $albums = $this->chartDBO->getAdd($date)->asArray();
-        
+
         // Emit the albums
+        $body = '';
         foreach($albums as $row) {
             // Add & pull dates
-            echo $row["adddate"] . "\t" .
+            $body .= $row["adddate"] . "\t" .
                  $row["pulldate"] . "\t";
-        
+
             // Categories
             $acats = explode(",", $row["afile_category"]);
-            echo implode("", array_map(function($cat) use ($cats) {
+            $body .= implode("", array_map(function($cat) use ($cats) {
                 return $cat ? $cats[$cat - 1]["code"] : "";
             }, $acats)) . "\t";
-        
+
             // A-File Number
-            echo $row["afile_number"] . "\t";
-        
+            $body .= $row["afile_number"] . "\t";
+
             // Fixup the artist and label names
             $artist = preg_match("/^\[coll\]/i", $row["artist"])?"COLL":$row["artist"];
             $label = str_replace(" Records", "", $row["label"]);
             $label = str_replace(" Recordings", "", $label);
-        
+
             // Append 7", 10", or 12" to artist name, as appropriate
             switch($row["medium"]) {
             case "S":
@@ -95,12 +97,14 @@ class ExportAdd implements Controller {
                 $artist .= " [12\\\"]";
                 break;
             }
-        
+
             // Emit Artist/Album/Label names
-            echo $artist . "\t" .
+            $body .= $artist . "\t" .
                  $row["album"] . "\t" .
                  $label . "\t" .
                  $row["tag"] . $eol;
         }
+
+        $response->setContent($body);
     }
 }

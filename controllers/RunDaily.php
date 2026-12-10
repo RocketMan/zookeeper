@@ -35,6 +35,8 @@ use ZK\UI\UICommon as UI;
 
 class RunDaily implements Controller {
     private $catCodes;
+    private $response;
+    private $content = '';
 
     public function __construct(
         protected Config $config,
@@ -43,17 +45,19 @@ class RunDaily implements Controller {
         protected IPlaylist $playlistDBO,
         protected IUser $userDBO,
         protected RequestContext $requestContext,
-    ) {}
+    ) {
+        $this->response = $requestContext->getResponse();
+    }
     
     public function processRequest() {
         if(php_sapi_name() != "cli") {
-            http_response_code(400);
+            $this->response->setStatusCode(400);
             return;
         }
 
-        header("Content-type: text/plain");
+        $this->response->addHeader("Content-type", "text/plain");
 
-        echo "Starting ".date("Y-m-d H:i:s")."\n";
+        $this->content .= "Starting ".date("Y-m-d H:i:s")."\n";
         
         $this->runCharts();
         $this->retireCurrents();
@@ -61,17 +65,18 @@ class RunDaily implements Controller {
         $this->purgeOldSessions();
         $this->purgeArtworkCache();
 
-        echo "Done ".date("Y-m-d H:i:s")."\n";
+        $this->content .= "Done ".date("Y-m-d H:i:s")."\n";
+	$this->response->setContent($this->content);
     }
     
     private function runCharts() {
-        echo "Running charts: ";
+        $this->content .= "Running charts: ";
         
         $today = date("Y-m-d");
         $config = $this->config->get('chart');
         if(array_key_exists('suspend_until', $config) &&
                 strtotime($config['suspend_until']) > strtotime($today)) {
-            echo "No (charting suspended until ".$config['suspend_until'].")\n";
+            $this->content .= "No (charting suspended until ".$config['suspend_until'].")\n";
             return;
         }
 
@@ -79,7 +84,7 @@ class RunDaily implements Controller {
         if($today == $date) {
             // don't run charts on charting day, so as to give
             // a grace period for late DJs
-            echo "No (charting day; come back tomorrow)\n";
+            $this->content .= "No (charting day; come back tomorrow)\n";
             return;
         }
 
@@ -88,7 +93,7 @@ class RunDaily implements Controller {
         while($weeks && $week = $weeks->fetch()) {
             if($week["week"] == $date) {
                 // chart already exists; exit
-                echo "No (already run)\n";
+                $this->content .= "No (already run)\n";
                 return;
             }
         }
@@ -97,7 +102,7 @@ class RunDaily implements Controller {
         $ok = $this->chartDBO->doChart($date,
                                     $config['max_spins'],
                                     $config['apply_limit_per_dj']);
-        echo $ok?"OK\n":"FAILED!\n";
+        $this->content .= $ok?"OK\n":"FAILED!\n";
 
         if($ok) {
             // send the e-mails
@@ -116,23 +121,23 @@ class RunDaily implements Controller {
     private function retireCurrents() {
         $today = date("Y-m-d");
         $success = $this->chartDBO->retireAlbums($today);
-        echo "Retiring currents: ".($success === false ? "FAILED!" : "OK ($success albums)")."\n";
+        $this->content .= "Retiring currents: ".($success === false ? "FAILED!" : "OK ($success albums)")."\n";
     }
 
     private function purgeDeletedPlaylists() {
         $ok = $this->playlistDBO->purgeDeletedPlaylists();
-        echo "Purging deleted playlists: ".($ok?"OK":"FAILED!")."\n";
+        $this->content .= "Purging deleted playlists: ".($ok?"OK":"FAILED!")."\n";
     }
 
     private function purgeOldSessions() {
         $ok = $this->requestContext->getSession()->purgeOldSessions();
-        echo "Purging old sessions: ".($ok?"OK":"FAILED!")."\n";
+        $this->content .= "Purging old sessions: ".($ok?"OK":"FAILED!")."\n";
     }
 
     private function purgeArtworkCache() {
         $count = $this->imageDBO->expireCache();
         $empty = $this->imageDBO->expireEmpty();
-        echo "Purging artwork cache: " .
+        $this->content .= "Purging artwork cache: " .
             ($count !== false && $empty !== false ?
                 "OK ($count artists + $empty empty)" : "FAILED!") . "\n";
     }
@@ -290,7 +295,7 @@ class RunDaily implements Controller {
 
             // skip genre e-mail if no valid address
             if(!strpos($address, '@')) {
-                echo "Skipping ".$genre["name"]." monthly e-mail due to invalid or missing address: $address\n";
+                $this->content .= "Skipping ".$genre["name"]." monthly e-mail due to invalid or missing address: $address\n";
                 continue;
             }
     
@@ -307,7 +312,7 @@ class RunDaily implements Controller {
 
             // send the mail
             $stat = mail($address, $subject, $chart, $headers);
-            echo "Sending ".$genre["name"]." monthly e-mail: ".
+            $this->content .= "Sending ".$genre["name"]." monthly e-mail: ".
                  ($stat?"OK":"FAILED!")."\n";
         }
     }
@@ -327,7 +332,7 @@ class RunDaily implements Controller {
             }
     
             if($i != strlen($address)) {
-                echo "Skipping ".($cmj?"cmj":"weekly")." e-mail due to invalid address: $address\n";
+                $this->content .= "Skipping ".($cmj?"cmj":"weekly")." e-mail due to invalid address: $address\n";
             } else {
                 // get the chart categories
                 $this->catCodes = $this->chartDBO->getCategories();
@@ -373,11 +378,11 @@ class RunDaily implements Controller {
     
                 // send the mail
                 $stat = mail($address, $subject, $body, $headers);
-                echo "Sending ".($cmj?"cmj":"weekly").
+                $this->content .= "Sending ".($cmj?"cmj":"weekly").
                      " e-mail: ".($stat?"OK":"FAILED!")."\n";
             }
         } else
-            echo "Skipping ".($cmj?"cmj":"weekly")." e-mail: no address configured\n";
+            $this->content .= "Skipping ".($cmj?"cmj":"weekly")." e-mail: no address configured\n";
     }
 
     private function chartMonthly($date, $address, $crd=0) {
@@ -405,7 +410,7 @@ class RunDaily implements Controller {
             }
     
             if($i != strlen($address)) {
-                echo "Skipping ".($crd?"crossroads":"monthly")." e-mail due to invalid address: $address\n";
+                $this->content .= "Skipping ".($crd?"crossroads":"monthly")." e-mail due to invalid address: $address\n";
             } else {
                 // get the chart categories
                 $this->catCodes = $this->chartDBO->getCategories();
@@ -462,11 +467,11 @@ class RunDaily implements Controller {
     
                 // send the mail
                 $stat = mail($address, $subject, $body, $headers);
-                echo "Sending ".($crd?"crossroads":"monthly").
+                $this->content .= "Sending ".($crd?"crossroads":"monthly").
                      " e-mail: ".($stat?"OK":"FAILED!")."\n";
             }
         } else
-            echo "Skipping ".($crd?"crossroads":"monthly")." e-mail: no address configured\n";
+            $this->content .= "Skipping ".($crd?"crossroads":"monthly")." e-mail: no address configured\n";
 
         if(!$crd)
             $this->sendChartGenreEMail($start, $date, $month);

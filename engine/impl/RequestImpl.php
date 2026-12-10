@@ -157,13 +157,6 @@ class RequestImpl implements Request {
          return $this->delegate->getUploadedFiles()[$key] ?? null;
     }
 
-    public function doHttpRedirect(string $url, array $params, ?int $code = null): void {
-        $qs = http_build_query($params);
-        if (strlen($qs))
-            $url .= '?' . $qs;
-        header("Location: " . $url, true, $code ?? 307);
-    }
-
     public function getServerParam(string $key, ?string $default = null): ?string {
         $serverParams = $this->delegate->getServerParams();
         return $serverParams[$key] ?? $default;

@@ -41,7 +41,8 @@ class MarkdownHandler extends ResourceHandler {
         if ($target === null)
             return;
 
-        header("Content-Type: text/html; charset=UTF-8");
+        $response = $this->requestContext->getResponse();
+        $response->addHeader("Content-Type", "text/html; charset=UTF-8");
 
         // for HEAD requests, there is nothing more to do
         if ($this->requestContext->getRequest()->getMethod() == "HEAD")
@@ -50,15 +51,22 @@ class MarkdownHandler extends ResourceHandler {
         $stylesheet = $this->requestContext->getRequest()->getAppBasePath()
                         . Decorator::decorateAsset(self::STYLESHEET);
 
-        ob_start("ob_gzhandler");
+        $title = basename($this->requestContext->getRequest()->getUri());
+        $body = <<<ENDDOC
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <link rel="stylesheet" href="$stylesheet">
+    <title>$title</title>
+  </head>
+  <body>
+    <div class='box'>
+{$this->markdownConverter->convert(file_get_contents($target))}
+    </div>
+  </body>
+</html>
+ENDDOC;
 
-        echo "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n";
-        echo "<link rel=\"stylesheet\" href=\"$stylesheet\">\n";
-        echo "<title>" . basename($this->requestContext->getRequest()->getUri()) . "</title>\n";
-        echo "</head>\n<body>\n<div class='box'>\n";
-        echo $this->markdownConverter->convert(file_get_contents($target));
-        echo "</div>\n</body>\n</html>\n";
-
-        ob_end_flush(); // ob_gzhandler
+        $response->setContent($body);
     }
 }

@@ -25,15 +25,17 @@
 namespace ZK\Controllers;
 
 use ZK\Engine\Engine;
+use ZK\Engine\RequestContext;
 use ZK\UI\AddManager;
 
 class ExportAfile implements Controller {
     public function __construct(
         protected AddManager $addmgr,
+        protected RequestContext $requestContext,
     ) {}
 
     public function processRequest() {
         $this->addmgr->emitPrintableCurrentFile();
-        echo $this->addmgr->render();
+        $this->requestContext->getResponse()->setContent($this->addmgr->render());
     }
 }

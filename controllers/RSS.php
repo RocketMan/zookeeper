@@ -51,33 +51,29 @@ class RSS extends CommandTarget implements Controller {
     ) {}
 
     public function processRequest() {
-        $feed = $this->requestContext->getRequest()->getRequestParam('feed', '');
+        $request = $this->requestContext->getRequest();
+        $response = $this->requestContext->getResponse();
+        $feed = $request->getRequestParam('feed', '');
 
         // major browsers are deprecating xslt support from 2026;
         // provide browsers with html content in lieu of xml+xslt
-        if ($this->requestContext->getRequest()->getClientMediaType() == "text/html") {
-            header("Content-type: text/html; charset=UTF-8");
-
+        if ($request->getClientMediaType() == "text/html") {
             $this->params['feed'] = $feed;
-            $this->params['uri'] = $this->requestContext->getRequest()->getUri();
+            $this->params['uri'] = $request->getUri();
             $template = $this->templateFactory->load('feed-reader.html');
 
-            ob_start("ob_gzhandler");
-            echo $template->render($this->params);
-            ob_end_flush(); // ob_gzhandler
-
+            $response->addHeader("Content-type", "text/html; charset=UTF-8");
+            $response->setContent($template->render($this->params));
             return;
         }
 
-        header("Content-type: text/xml; charset=UTF-8");
-        ob_start("ob_gzhandler");
         $template = $this->templateFactory->load('rss.xml');
         $this->params['feeds'] = [];
 
         $this->processLocal($feed, null);
 
-        echo $template->render($this->params);
-        ob_end_flush(); // ob_gzhandler
+        $response->addHeader("Content-type", "text/xml; charset=UTF-8");
+        $response->setContent($template->render($this->params));
     }
 
     public function processLocal($action, $subaction) {

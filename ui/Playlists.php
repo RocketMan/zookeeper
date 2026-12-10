@@ -175,7 +175,7 @@ class Playlists extends MenuItem {
                 break;
             }
         }
-        echo $hint ? json_encode($hint) : "{}";
+        $this->requestContext->getResponse()->setContent($hint ? json_encode($hint) : "{}");
     }
 
     public function emitHome() {
@@ -377,6 +377,7 @@ class Playlists extends MenuItem {
             return;
         }
 
+        $contextResponse = $this->requestContext->getResponse();
         $response = [ 'success' => false, 'message' => '' ];
 
         $userfile = $this->requestContext->getRequest()->getUploadedFile('userfile');
@@ -418,7 +419,7 @@ class Playlists extends MenuItem {
 
             if(!$response['message'] && $this->requestContext->getRequest()->getRequestParam('require-usual-slot') &&
                     !$this->playlistDBO->checkUsualSlot($date, $time, $this->requestContext->getSession()->getUser())) {
-                header('HTTP/1.1 422 Unusual Date and Time');
+                $contextResponse->setStatusCode(422); // Unusual Date and Time
                 return;
             }
         }
@@ -469,12 +470,12 @@ class Playlists extends MenuItem {
 
                 if($valid && $this->requestContext->getRequest()->getRequestParam('require-usual-slot') &&
                         !$this->playlistDBO->checkUsualSlot($attrs->date, $attrs->time, $this->requestContext->getSession()->getUser())) {
-                    header('HTTP/1.1 422 Unusual Date and Time');
+                    $contextResponse->setStatusCode(422); // Unusual Date and Time
 
                     // client doesn't already have date/time for json import
                     $response['date'] = $attrs->date;
                     $response['time'] = $attrs->time;
-                    echo json_encode($response);
+                    $contextResponse->setContent(json_encode($response));
                     return;
                 }
 
@@ -627,7 +628,7 @@ class Playlists extends MenuItem {
             }
         }
 
-        echo json_encode($response);
+        $contextResponse->setContent(json_encode($response));
     }
     
     public function emitViewPlayList() {
@@ -752,7 +753,7 @@ class Playlists extends MenuItem {
             return explode('-', $row['showdate'])[2];
         }, $records);
 
-        echo json_encode($showdates);
+        $this->requestContext->getResponse()->setContent(json_encode($showdates));
     }
 
     // emit page for picking playlists for a given month.
@@ -781,6 +782,6 @@ class Playlists extends MenuItem {
         $this->addVar('lists', $lists);
         $tbody = $this->render('list');
 
-        echo json_encode(["count" => $count, "tbody" => $tbody]);
+        $this->requestContext->getResponse()->setContent(json_encode(["count" => $count, "tbody" => $tbody]));
     }
 }

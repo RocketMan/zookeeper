@@ -172,15 +172,6 @@ interface Request {
     public function getUploadedFile(string $key): ?UploadedFileInterface;
 
     /**
-     * generate an HTTP redirect
-     *
-     * @param string $url target URL
-     * @param array query string key-value pairs
-     * @param int|null redirect code (optional; default 307)
-     */
-    public function doHttpRedirect(string $url, array $params, ?int $code = null): void;
-
-    /**
      * get data from the request environment, typically derived from the
      * $_SERVER superglobal
      *

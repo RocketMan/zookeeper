@@ -32,7 +32,8 @@ class OpenSearch implements Controller {
 
     public function processRequest() {
         $template = $this->templateFactory->load('opensearch.xml');
-        header("Content-type: text/xml; charset=UTF-8");
-        echo $template->render();
+        $response = $this->templateFactory->getResponse();
+        $response->addHeader("Content-type", "text/xml; charset=UTF-8");
+        $response->setContent($template->render());
     }
 }

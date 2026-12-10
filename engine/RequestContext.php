@@ -25,6 +25,44 @@
 namespace ZK\Engine;
 
 interface RequestContext {
+    /**
+     * get the current request
+     *
+     * the Request is immutable
+     *
+     * @return Request the request
+     */
     public function getRequest(): Request;
-    public function getSession(): Session;
+
+    /**
+     * get the top-level request
+     *
+     * the Request is immutable
+     *
+     * @return Request the main request
+     */
+    public function getMainRequest(): Request;
+
+    /**
+     * get the session
+     *
+     * this method can retrieve either the global session (default)
+     * or one unique to the current subrequest.
+     *
+     * generally, the global session should be used unless you have
+     * created a unique session environment in the subrequest.
+     *
+     * @param bool $subrequest true to get current request session, false for the global session (optional; default false)
+     * @return Session the session
+     */
+    public function getSession(bool $subrequest = false): Session;
+
+    /**
+     * get the response for the current request
+     *
+     * the response object is mutable
+     *
+     * @return Response the response
+     */
+    public function getResponse(): Response;
 }

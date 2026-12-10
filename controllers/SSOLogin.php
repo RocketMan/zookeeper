@@ -73,7 +73,7 @@ class SSOLogin implements Controller {
                     // the cookie test was successful!
 
                     // clear the test cookie
-                    setcookie("testcookie", "", time() - 3600);
+                    $this->requestContext->getResponse()->setCookie("testcookie", "", time() - 3600);
 
                     // generate the SSO state token
                     $token = $this->userDBO->setupSsoRedirect($params["location"] ?? '');
@@ -108,7 +108,7 @@ class SSOLogin implements Controller {
                 $target = $this->requestContext->getRequest()->getBaseUrl();
             } else {
                 // send a test cookie
-                setcookie("testcookie", "testcookie");
+                $this->requestContext->getResponse()->setCookie("testcookie", "testcookie");
                 $rq = [
                     "target" => "sso",
                     "checkCookie" => 1,
@@ -119,7 +119,7 @@ class SSOLogin implements Controller {
         }
         
         // do the redirection
-        $this->requestContext->getRequest()->doHttpRedirect($target, $rq);
+        $this->requestContext->getResponse()->doHttpRedirect($target, $rq);
     }
     
     public function doSSOLogin($params) {

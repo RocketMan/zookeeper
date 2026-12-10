@@ -58,12 +58,13 @@ class ExportPlaylist extends CommandTarget implements Controller {
 
     public function processRequest() {
         // Ensure user has selected a playlist
-        $playlist = intval($this->requestContext->getRequest()->getRequestParam("playlist"));
+        $playlist = intval($this->requestContext->getRequest()->getRequestParam("playlist") ?? 0);
         if($playlist == 0) {
             $referer = $this->requestContext->getRequest()->getServerParam("HTTP_REFERER");
             if($referer)
-                header("Location: $referer");
-            exit;
+                $this->requestContext->getResponse()->doHttpRedirect($referer);
+
+            return;
         }
         
         // Get the show and DJ information
@@ -95,55 +96,59 @@ class ExportPlaylist extends CommandTarget implements Controller {
     }
 
     public function emitJSON() {
-        header("Location: ".$this->requestContext->getRequest()->getBaseUrl().
-               "api/v1/playlist/".$this->requestContext->getRequest()->getRequestParam("playlist"));
+        $this->requestContext->getResponse()->doHttpRedirect(
+               $this->requestContext->getRequest()->getBaseUrl() .
+               "api/v1/playlist/" . $this->requestContext->getRequest()->getRequestParam("playlist")
+        );
     }
 
     public function emitXML() {
-        header("Content-type: application/xml");
-        header("Content-disposition: attachment; filename=playlist.xml");
-    
-        echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+        $response = $this->requestContext->getResponse();
+        $response->addHeader("Content-type", "application/xml");
+        $response->addHeader("Content-disposition", "attachment; filename=playlist.xml");
+
+        $body = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
         if(!$this->records ||
                 !$this->airname && $this->user != $this->requestContext->getSession()->getUser())
             return;
-        echo "<playlist>\n";
-        echo "  <show name=\"$this->show\"\n";
-        echo "        dj=\"".$this->dj."\"\n";
-        echo "        date=\"$this->date\"/>\n";
 
-        $observer = (new PlaylistObserver())->onComment(function($entry) use(&$break) {
-            echo "  <comment>".htmlspecialchars(stripslashes($entry->getComment()))."</comment>\n";
+        $body .= "<playlist>\n";
+        $body .= "  <show name=\"$this->show\"\n";
+        $body .= "        dj=\"".$this->dj."\"\n";
+        $body .= "        date=\"$this->date\"/>\n";
+
+        $observer = (new PlaylistObserver())->onComment(function($entry) use(&$break, &$body) {
+            $body .= "  <comment>".htmlspecialchars(stripslashes($entry->getComment()))."</comment>\n";
             $break = false;
-        })->onLogEvent(function($entry) use(&$break) {
+        })->onLogEvent(function($entry) use(&$break, &$body) {
             if(!$break) {
-                echo "  <break/>\n";
+                $body .= "  <break/>\n";
                 $break = true;
             }
-        })->onSetSeparator(function($entry) use(&$break) {
+        })->onSetSeparator(function($entry) use(&$break, &$body) {
             if(!$break) {
-                echo "  <break/>\n";
+                $body .= "  <break/>\n";
                 $break = true;
             }
-        })->onSpin(function($entry) use(&$break, &$i) {
-            echo "  <track>\n";
+        })->onSpin(function($entry) use(&$break, &$i, &$body) {
+            $body .= "  <track>\n";
             $artist = $entry->getArtist();
             if($artist)
-                echo "    <artist name=\"".htmlspecialchars(stripslashes($artist))."\"/>\n";
+                $body .= "    <artist name=\"".htmlspecialchars(stripslashes($artist))."\"/>\n";
             $track = $entry->getTrack();
             if($track)
-                echo "    <track name=\"".htmlspecialchars(stripslashes($track))."\"/>\n";
+                $body .= "    <track name=\"".htmlspecialchars(stripslashes($track))."\"/>\n";
             $album = $entry->getAlbum();
             if($album)
-                echo "    <album name=\"".htmlspecialchars(stripslashes($album))."\"/>\n";
+                $body .= "    <album name=\"".htmlspecialchars(stripslashes($album))."\"/>\n";
             $label = $entry->getLabel();
             if($label)
-                echo "    <label name=\"".htmlspecialchars(stripslashes($label))."\"/>\n";
+                $body .= "    <label name=\"".htmlspecialchars(stripslashes($label))."\"/>\n";
             $tag = $entry->getTag();
             if($tag)
-                echo "    <tag number=\"$tag\"/>\n";
-            echo "    <sequence number=\"".$i++."\"/>\n";
-            echo "  </track>\n";
+                $body .= "    <tag number=\"$tag\"/>\n";
+            $body .= "    <sequence number=\"".$i++."\"/>\n";
+            $body .= "  </track>\n";
             $break = false;
         });
 
@@ -152,7 +157,8 @@ class ExportPlaylist extends CommandTarget implements Controller {
         while($row = $this->records->fetch()) {
             $observer->observe(new PlaylistEntry($row));
         }
-        echo "</playlist>\n";
+        $body .= "</playlist>\n";
+        $response->setContent($body);
     }
 
     /**
@@ -162,6 +168,8 @@ class ExportPlaylist extends CommandTarget implements Controller {
      * @return time component on success; original input value otherwise
      */
     public static function extractTime($datetime) {
+        if (!$datetime) return '';
+
         // yyyy-mm-dd hh:mm:ss
         if(strlen($datetime) == 19)
             $datetime = substr($datetime, 11, 8);
@@ -169,22 +177,23 @@ class ExportPlaylist extends CommandTarget implements Controller {
     }
 
     public function emitCSV() {
-        header("Content-type: application/csv");
-        header("Content-disposition: attachment; filename=playlist.csv");
+        $response = $this->requestContext->getResponse();
+        $response->addHeader("Content-type", "application/csv");
+        $response->addHeader("Content-disposition", "attachment; filename=playlist.csv");
     
         if(!$this->records ||
                 !$this->airname && $this->user != $this->requestContext->getSession()->getUser())
             return;
     
         // emit the show info
-        echo "Show\n$this->show\n\n";
-        echo "DJ\n$this->dj\n\n";
-        echo "Date\n$this->date\n\n";
+        $body = "Show\n$this->show\n\n";
+        $body .= "DJ\n$this->dj\n\n";
+        $body .= "Date\n$this->date\n\n";
     
         // emit the tracks
-        echo "Artist\tTrack\tAlbum\tTag\tLabel\tTimestamp\n";
-        $observer = (new PlaylistObserver())->onSpin(function($entry) {
-            echo ($entry->getTag() ? PlaylistEntry::swapNames($entry->getArtist()) : $entry->getArtist())."\t".
+        $body .= "Artist\tTrack\tAlbum\tTag\tLabel\tTimestamp\n";
+        $observer = (new PlaylistObserver())->onSpin(function($entry) use(&$body) {
+            $body .= ($entry->getTag() ? PlaylistEntry::swapNames($entry->getArtist()) : $entry->getArtist())."\t".
                  $entry->getTrack()."\t".
                  $entry->getAlbum()."\t".
                  $entry->getTag()."\t".
@@ -194,75 +203,87 @@ class ExportPlaylist extends CommandTarget implements Controller {
         while($row = $this->records->fetch()) {
             $observer->observe(new PlaylistEntry($row));
         }
+        $response->setContent($body);
     }
     
     public function emitHTML() {
+        $response = $this->requestContext->getResponse();
+
         list($y,$m,$d) = explode("-", $this->date);
         $usLocale = $this->requestContext->getRequest()->isUsLocale();
         $dateSpec = $usLocale ? 'D M d, Y ' : 'D d M Y ';
         $displayDate = date($dateSpec, mktime(0,0,0,$m,$d,$y));
         $displayTime = $this->formatter->timeToLocale($this->time);
-    ?>
+
+        $title = "Zookeeper playlist for $this->show, $displayDate";
+        $body = <<<ENDDOC
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
-<HTML>
-<HEAD>
-<TITLE><?php echo "Zookeeper playlist for $this->show, $displayDate";?></TITLE>
-<STYLE><!--
-  TD { font-family: verdana, arial, helvetica, sans-serif;
+<html>
+<head>
+<title>$title</title>
+<style><!--
+  td { font-family: verdana, arial, helvetica, sans-serif;
        font-size: 11px; }
-  TH { font-family: verdana, arial, helvetica, sans-serif;
+  th { font-family: verdana, arial, helvetica, sans-serif;
        font-size: 11px;
        background: #cccccc; }
   .sub { font-family: verdana, arial, helvetica, sans-serif;
        font-size: 10px; }
 -->
-</STYLE>
-</HEAD>
-<BODY BGCOLOR="#ffffff">
-<?php 
+</style>
+</head>
+<body bgcolor="#ffffff">
+ENDDOC;
+
         if(!$this->records ||
                 !$this->airname && $this->user != $this->requestContext->getSession()->getUser()) {
-            echo "<B>Sorry, the playlist you have requested does not exist.</B>\n";
-            echo "</BODY>\n</HTML>\n";
+            $body .= "<b>Sorry, the playlist you have requested does not exist.</b>\n";
+            $body .= "</body>\n</html>\n";
+            $response->setContent($body);
             return;
         }
-    ?>
-    <TABLE WIDTH="100%" BORDER=0 CELLPADDING=2 CELLSPACING=2>
-    <TR><TD ALIGN=CENTER>
-      <TABLE WIDTH="90%" CELLPADDING=2 CELLSPACING=2>
-    <?php 
-        echo "    <TR><TD VALIGN=BOTTOM ALIGN=LEFT><H3>$this->show</H3></TD>\n";
-        echo "        <TD VALIGN=BOTTOM ALIGN=RIGHT><H3>DJ: ".$this->dj."</H3></TD>\n";
-        echo "        <TD VALIGN=BOTTOM ALIGN=RIGHT><H3>$displayDate / $displayTime</H3></TD></TR>\n";
-    ?>
+
+        $body .= <<<TABDOC
+    <table width="100%" border=0 cellpadding=2 cellspacing=2>
+    <tr><td align=center>
+      <table width="90%" cellpadding=2 cellspacing=2>
+TABDOC;
+
+        $body .= "    <tr><td valign=bottom align=left><h3>$this->show</h3></td>\n";
+        $body .= "        <td valign=bottom align=right><h3>DJ: ".$this->dj."</h3></td>\n";
+        $body .= "        <td valign=bottom align=right><h3>$displayDate / $displayTime</h3></td></tr>\n";
+
+
+        $body .= <<<TABDOC2
       </TABLE>
     </TD></TR>
     <TR><TD ALIGN=CENTER>
       <TABLE CELLPADDING=2 WIDTH="90%">
         <TR><TH>Artist</TH><TH>Track</TH><TH COLSPAN=2>Album/Label</TH></TR>
-    <?php 
+TABDOC2;
+
         // Print the tracks
-        $observer = (new PlaylistObserver())->onComment(function($entry) use(&$break) {
-            echo "    <TR><TD COLSPAN=4>".UI::markdown($entry->getComment())."</TD></TR>\n";
+        $observer = (new PlaylistObserver())->onComment(function($entry) use(&$break, &$body) {
+            $body .= "    <tr><td colspan=4>".UI::markdown($entry->getComment())."</td></tr>\n";
             $break = false;
-        })->onLogEvent(function($entry) use(&$break) {
+        })->onLogEvent(function($entry) use(&$break, &$body) {
             if(!$break) {
-                echo "    <TR><TD COLSPAN=4><HR SIZE=2 NOSHADE></TD></TR>\n";
+                $body .= "    <tr><td colspan=4><hr size=2 noshade></td></tr>\n";
                 $break = true;
             }
-        })->onSetSeparator(function($entry) use(&$break) {
+        })->onSetSeparator(function($entry) use(&$break, &$body) {
             if(!$break) {
-                echo "    <TR><TD COLSPAN=4><HR SIZE=2 NOSHADE></TD></TR>\n";
+                $body .= "    <tr><td colspan=4><hr size=2 noshade></td></tr>\n";
                 $break = true;
             }
-        })->onSpin(function($entry) use(&$break) {
-            echo "    <TR><TD ALIGN=LEFT VALIGN=TOP>".htmlentities($entry->getTag() ? PlaylistEntry::swapNames($entry->getArtist()) : $entry->getArtist()) . "</TD><TD ALIGN=LEFT VALIGN=TOP>" .
-                 htmlentities($entry->getTrack()). "</TD><TD ALIGN=LEFT>" .
-                 htmlentities($entry->getAlbum()). "<BR><FONT CLASS=\"sub\">" .
-                 htmlentities($entry->getLabel()). "</FONT></TD><TD ALIGN=RIGHT VALIGN=TOP>";
+        })->onSpin(function($entry) use(&$break, &$body) {
+            $body .= "    <tr><td align=left valign=top>".htmlentities($entry->getTag() ? PlaylistEntry::swapNames($entry->getArtist()) : $entry->getArtist()) . "</td><td align=left valign=top>" .
+                 htmlentities($entry->getTrack()). "</td><td align=left>" .
+                 htmlentities($entry->getAlbum()). "<br><font class=\"sub\">" .
+                 htmlentities($entry->getLabel()). "</font></td><td align=right valign=top>";
             if($this->requestContext->getSession()->isAuth("u") && $entry->getTag())
-                 echo htmlentities($entry->getTag());
-            echo "</TD></TR>\n";
+                 $body .= htmlentities($entry->getTag());
+            $body .= "</td></tr>\n";
             $break = false;
         });
 
@@ -270,12 +291,15 @@ class ExportPlaylist extends CommandTarget implements Controller {
         while($row = $this->records->fetch()) {
             $observer->observe(new PlaylistEntry($row));
         }
-    ?>
-      </TABLE>
-    </TD></TR>
-    </TABLE>
-</BODY>
-</HTML>
-    <?php
+
+	$body .= <<<TABDOC3
+      </table>
+    </td></tr>
+    </table>
+</body>
+</html>
+TABDOC3;
+
+        $response->setContent($body);
     }
 }

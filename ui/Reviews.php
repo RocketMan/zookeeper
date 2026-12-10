@@ -208,7 +208,7 @@ class Reviews extends MenuItem {
         $this->setTemplate("review/shelf.html");
         $html = $this->render('album');
 
-        echo json_encode(['html' => $html]);
+        $this->requestContext->getResponse()->getContent(json_encode(['html' => $html]));
     }
 
     public function viewRecentReviews() {

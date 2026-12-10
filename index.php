@@ -37,4 +37,4 @@ use GuzzleHttp\Psr7\ServerRequest;
 use ZK\Engine\Zookeeper;
 
 $app = new Zookeeper();
-$app->processRequest(ServerRequest::fromGlobals());
+$app->processRequest(ServerRequest::fromGlobals())->send();

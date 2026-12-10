@@ -138,14 +138,15 @@ abstract class ResourceHandler implements Dispatcher {
         $size = filesize($target);
         $etag = '"' . dechex($mtime) . '-' . dechex($size) . '"';
 
-        header("ETag: {$etag}"); // RFC 2616 requires ETag in 304 response
-        header("Last-Modified: " . gmdate('D, d M Y H:i:s', $mtime) . " GMT");
+        $response = $this->requestContext->getResponse();
+        $response->addHeader("ETag", $etag); // RFC 2616 requires ETag in 304 response
+        $response->addHeader("Last-Modified", gmdate('D, d M Y H:i:s', $mtime) . " GMT");
         $cacheControl = $this->getCacheControl();
         if ($cacheControl !== null)
-            header($cacheControl);
+            $response->addHeader(...array_map('trim', explode(':', $cacheControl)));
 
         if ($this->isNotModified($etag, $mtime)) {
-            http_response_code(304); // Not Modified
+            $response->setStatusCode(304); // Not Modified
             return null;
         }
 
