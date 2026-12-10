@@ -89,7 +89,7 @@ class Zookeeper {
                 throw new \Exception("Invalid route '$route'");
         } catch(RouteException $e) {
             // requested resource does not match any of our routes
-            $response = new Response()->setStatusCode(404);
+            $response = (new Response())->setStatusCode(404);
 
             if (php_sapi_name() === 'cli')
                 fwrite(STDERR, $e->getMessage() . PHP_EOL);
