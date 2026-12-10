@@ -126,11 +126,12 @@ abstract class ResourceHandler implements Dispatcher {
         $target = realpath($path);
 
         // ensure file exists and is not outside project root
+        $response = $this->requestContext->getResponse();
         if ($target === false ||
                 !str_starts_with($target, $home . DIRECTORY_SEPARATOR) ||
                 !is_file($target) ||
                 !is_readable($target)) {
-            http_response_code(404);
+            $response->setStatusCode(404);
             return null;
         }
 
@@ -138,7 +139,6 @@ abstract class ResourceHandler implements Dispatcher {
         $size = filesize($target);
         $etag = '"' . dechex($mtime) . '-' . dechex($size) . '"';
 
-        $response = $this->requestContext->getResponse();
         $response->addHeader("ETag", $etag); // RFC 2616 requires ETag in 304 response
         $response->addHeader("Last-Modified", gmdate('D, d M Y H:i:s', $mtime) . " GMT");
         $cacheControl = $this->getCacheControl();

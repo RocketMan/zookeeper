@@ -189,7 +189,7 @@ class ArtworkControl implements Controller {
 
     public function processRequest() {
         if(php_sapi_name() != "cli") {
-            http_response_code(400);
+            $this->requestContext->getResponse()->setStatusCode(400);
             return;
         }
 

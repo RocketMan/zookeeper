@@ -329,7 +329,7 @@ class ServiceDriver extends CommandTarget implements Controller {
     }
 
     public function emitError() {
-        http_response_code(400);
+        $this->requestContext->getResponse()->setStatusCode(400);
     }
 
     public function injectImageData() {
@@ -408,7 +408,7 @@ class ServiceDriver extends CommandTarget implements Controller {
         if (!$this->config->get('push_enabled', true)) {
             if (php_sapi_name() != "cli") {
                 error_log("Push notification is disabled");
-                http_response_code(500); // 500 Internal Server Error
+                $this->requestContext->getResponse()->setStatusCode(500); // 500 Internal Server Error
             }
 
             die("Push notification is disabled.\n\n" .
