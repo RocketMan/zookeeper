@@ -79,7 +79,7 @@ class Response {
      * generate an HTTP redirect
      *
      * @param string $url target URL
-     * @param array query string key-value pairs
+     * @param array query string key-value pairs (optional)
      * @param int|null redirect code (optional; default 307)
      */
     public function doHttpRedirect(string $url, array $params = [], ?int $code = null): void {
@@ -99,8 +99,10 @@ class Response {
         foreach ($this->cookies as $name => $tuple)
             setcookie($name, $tuple[0], $tuple[1]);
 
-        ob_start("ob_gzhandler");
-        echo $this->content;
-        ob_end_flush();
+        if ($this->content) {
+            ob_start("ob_gzhandler");
+            echo $this->content;
+            ob_end_flush();
+        }
     }
 }
