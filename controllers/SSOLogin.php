@@ -73,7 +73,7 @@ class SSOLogin implements Controller {
                     // the cookie test was successful!
 
                     // clear the test cookie
-                    $this->requestContext->getResponse()->setCookie("testcookie", "", time() - 3600);
+                    $this->requestContext->getResponse()->deleteCookie("testcookie");
 
                     // generate the SSO state token
                     $token = $this->userDBO->setupSsoRedirect($params["location"] ?? '');

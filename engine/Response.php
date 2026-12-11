@@ -67,6 +67,10 @@ class Response {
         return $this;
     }
 
+    public function deleteCookie(string $name): static {
+        return $this->setCookie($name, '', time() - 3600);
+    }
+
     public function getCookies(): array {
         return array_map(fn($tuple) => $tuple[0], $this->cookies);
     }

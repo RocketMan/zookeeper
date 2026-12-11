@@ -279,7 +279,7 @@ class Turnstile implements Controller {
         // check that the token has not expired
         $expires = $token->expires ?? 0;
         if (time() > $expires) {
-            $this->requestContext->getResponse()->setCookie('turnstile', '', time() - 3600);
+            $this->requestContext->getResponse()->deleteCookie('turnstile');
             return false;
         }
 
@@ -339,7 +339,7 @@ class Turnstile implements Controller {
                     ]));
 
                     // clear the test cookie
-                    $this->requestContext->getResponse()->setCookie('testcookie', '', time() - 3600);
+                    $this->requestContext->getResponse()->deleteCookie('testcookie');
 
                     $this->requestContext->getResponse()->setCookie('turnstile', $cookie, [
                         'expires' => $expires,

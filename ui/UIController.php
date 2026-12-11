@@ -443,7 +443,7 @@ class UIController implements Controller {
                 // the cookie test was successful!
 
                 // clear the test cookie
-                $this->requestContext->getResponse()->setCookie("testcookie", "", time() - 3600);
+                $this->requestContext->getResponse()->deleteCookie("testcookie");
                 return false;
             } else {
                 // cookies are not enabled; alert user
@@ -497,10 +497,10 @@ class UIController implements Controller {
 
         $host = $this->requestContext->getRequest()->getUri()->getHost();
         if ($this->ssoUser)
-            $this->requestContext->getResponse()->setCookie("dn", base64_encode($this->requestContext->getSession()->getDN()), 0, "/", $host);
+            $this->requestContext->getResponse()->setCookie("dn", base64_encode($this->requestContext->getSession()->getDN()));
         else if ($dn = $this->requestContext->getRequest()->getCookie("dn")) {
             $this->dn = base64_decode($dn);
-            $this->requestContext->getResponse()->setCookie("dn", "", time() - 3600, "/", $host);
+            $this->requestContext->getResponse()->deleteCookie("dn");
         }
     
         // Kill the session
