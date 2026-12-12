@@ -22,7 +22,7 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Engine\Impl;
 
 use DI\FactoryInterface;
 use GuzzleHttp\Psr7\Uri;
@@ -31,6 +31,9 @@ use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Psr\Http\Message\UriInterface;
 
+use ZK\Engine\Config;
+use ZK\Engine\Request;
+use ZK\Engine\Session;
 use ZK\Persistence\Impl\SessionImpl;
 
 class RequestImpl implements Request {

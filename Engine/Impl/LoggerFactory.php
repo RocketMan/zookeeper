@@ -22,7 +22,7 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Engine\Impl;
 
 use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\ErrorLogHandler;

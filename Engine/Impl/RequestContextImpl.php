@@ -22,7 +22,12 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Engine\Impl;
+
+use ZK\Engine\Request;
+use ZK\Engine\Response;
+use ZK\Engine\Session;
+use ZK\Engine\RequestContext;
 
 class RequestContextImpl implements RequestContext {
     protected array $requests = [];

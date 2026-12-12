@@ -22,7 +22,9 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Engine\Impl;
+
+use ZK\Engine\Config;
 
 /**
  * Configuration data
