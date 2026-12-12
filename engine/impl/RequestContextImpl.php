@@ -30,7 +30,7 @@ class RequestContextImpl implements RequestContext {
 
     public function push(Request $request): static {
         $this->requests[] = $request;
-        $this->responses[] = new Response();
+        $this->responses[] = new ResponseImpl();
         return $this;
     }
 
