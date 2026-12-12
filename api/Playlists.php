@@ -24,16 +24,16 @@
 
 namespace ZK\API;
 
-use ZK\Engine\IArtwork;
-use ZK\Engine\IDJ;
-use ZK\Engine\IEditor;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IPlaylist;
-use ZK\Engine\IReview;
-use ZK\Engine\PlaylistEntry;
-use ZK\Engine\PlaylistEntryFactory;
-use ZK\Engine\PlaylistObserver;
 use ZK\Engine\ServiceConnector;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\DJStore;
+use ZK\Persistence\EditorStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\PlaylistEntry;
+use ZK\Persistence\PlaylistEntryFactory;
+use ZK\Persistence\PlaylistObserver;
+use ZK\Persistence\PlaylistStore;
+use ZK\Persistence\ReviewStore;
 
 use ZK\UI\PlaylistBuilder;
 
@@ -85,12 +85,12 @@ class Playlists implements RequestHandlerInterface {
         protected ServiceConnector $service,
         protected Albums $albums,
         protected Labels $labels,
-        protected ILibrary $libraryDBO,
-        protected IArtwork $imageDBO,
-        protected IDJ $djDBO,
-        protected IEditor $editorDBO,
-        protected IPlaylist $playlistDBO,
-        protected IReview $reviewDBO,
+        protected LibraryStore $libraryDBO,
+        protected ArtworkStore $imageDBO,
+        protected DJStore $djDBO,
+        protected EditorStore $editorDBO,
+        protected PlaylistStore $playlistDBO,
+        protected ReviewStore $reviewDBO,
     ) {}
 
     private function paginate(RequestInterface $request, $type, $key, &$offset, $limit): array {
@@ -188,7 +188,7 @@ class Playlists implements RequestHandlerInterface {
             $tag = $entry->getTag();
             if($tag) {
                 $a->set("artist", $entry->getArtist());
-                if($aflags && sizeof($albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag)))
+                if($aflags && sizeof($albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag)))
                     $res = $this->albums->fromArray($albums, $aflags)[0];
                 else
                     $res = new JsonResource("album", $tag);
@@ -230,7 +230,7 @@ class Playlists implements RequestHandlerInterface {
             $attrs->set("expires", $rec["expires"]);
 
         $origin = $rec["origin"] ?? null;
-        $attrs->set("rebroadcast", $origin || preg_match(IPlaylist::DUPLICATE_REGEX, $rec["description"]));
+        $attrs->set("rebroadcast", $origin || preg_match(PlaylistStore::DUPLICATE_REGEX, $rec["description"]));
         if($origin) {
             if($flags & self::LINKS_ORIGIN) {
                 $row = $this->playlistDBO->getPlaylist($origin, 1);
@@ -283,7 +283,7 @@ class Playlists implements RequestHandlerInterface {
                     if($spin["tag"] && $flags & self::LINKS_ALBUMS) {
                         $tag = $spin["tag"];
                         if($flags & self::LINKS_ALBUMS_DETAILS &&
-                                sizeof($albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag)))
+                                sizeof($albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag)))
                             $res = $this->albums->fromArray($albums, Albums::LINKS_ALL)[0];
                         else
                             $res = new JsonResource("album", $tag);
@@ -409,7 +409,7 @@ class Playlists implements RequestHandlerInterface {
             (new PlaylistObserver())->onSpin(function($entry) use($relations, $flags) {
                 $tag = $entry->getTag();
                 if($tag) {
-                    if(sizeof($albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag)))
+                    if(sizeof($albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag)))
                         $res = $this->albums->fromArray($albums, $flags)[0];
                     else
                         $res = new JsonResource("album", $tag);
@@ -470,15 +470,15 @@ class Playlists implements RequestHandlerInterface {
         if(sizeof($timeAr) != 2)
             throw new \InvalidArgumentException("time is invalid");
 
-        $start = \DateTime::createFromFormat(IPlaylist::TIME_FORMAT, "2019-01-01 " . $timeAr[0]);
-        $end =  \DateTime::createFromFormat(IPlaylist::TIME_FORMAT, "2019-01-01 " . $timeAr[1]);
+        $start = \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT, "2019-01-01 " . $timeAr[0]);
+        $end =  \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT, "2019-01-01 " . $timeAr[1]);
         if(!$start || !$end)
             throw new \InvalidArgumentException("time is invalid");
         if($end < $start)
             $end->modify('+1 day');
         $minutes = ($end->getTimestamp() - $start->getTimestamp()) / 60;
-        if($minutes < IPlaylist::MIN_SHOW_LEN || $minutes > IPlaylist::MAX_SHOW_LEN)
-            throw new \InvalidArgumentException("Invalid time range (min " . IPlaylist::MIN_SHOW_LEN . " minutes, max " . (IPlaylist::MAX_SHOW_LEN / 60) . " hours)");
+        if($minutes < PlaylistStore::MIN_SHOW_LEN || $minutes > PlaylistStore::MAX_SHOW_LEN)
+            throw new \InvalidArgumentException("Invalid time range (min " . PlaylistStore::MIN_SHOW_LEN . " minutes, max " . (PlaylistStore::MAX_SHOW_LEN / 60) . " hours)");
     }
 
     private function validateUsualSlot($date, $time) {
@@ -532,7 +532,7 @@ class Playlists implements RequestHandlerInterface {
             $aid = $this->djDBO->getAirname($airname, $user);
             if(!$aid) {
                 // airname does not exist; try to create it
-                $success = $this->djDBO->insertAirname(mb_substr($airname, 0, IDJ::MAX_AIRNAME_LENGTH), $user);
+                $success = $this->djDBO->insertAirname(mb_substr($airname, 0, DJStore::MAX_AIRNAME_LENGTH), $user);
                 if($success > 0) {
                     // success!
                     $aid = $this->djDBO->lastInsertId();
@@ -561,20 +561,20 @@ class Playlists implements RequestHandlerInterface {
             $suffix = preg_replace_callback("/%([^%]*)%/",
                 function($matches) use ($list) {
                     return \DateTime::createFromFormat(
-                        IPlaylist::TIME_FORMAT,
+                        PlaylistStore::TIME_FORMAT,
                         $list["showdate"] . " 0000")->format($matches[1]);
-                }, IPlaylist::DUPLICATE_SUFFIX);
+                }, PlaylistStore::DUPLICATE_SUFFIX);
             $description = $list["description"];
-            if(mb_strlen($description) + mb_strlen($suffix) > IPlaylist::MAX_DESCRIPTION_LENGTH)
-                $description = mb_substr($description, 0, IPlaylist::MAX_DESCRIPTION_LENGTH - mb_strlen($suffix) - 3) . "...";
+            if(mb_strlen($description) + mb_strlen($suffix) > PlaylistStore::MAX_DESCRIPTION_LENGTH)
+                $description = mb_substr($description, 0, PlaylistStore::MAX_DESCRIPTION_LENGTH - mb_strlen($suffix) - 3) . "...";
             $description .= $suffix;
 
             $name = $attrs->getOptional("name", $description);
-            $papi->updatePlaylist($playlist, $date, $time, mb_substr($name, 0, IPlaylist::MAX_DESCRIPTION_LENGTH), $aid ??= $list["airname"], true);
+            $papi->updatePlaylist($playlist, $date, $time, mb_substr($name, 0, PlaylistStore::MAX_DESCRIPTION_LENGTH), $aid ??= $list["airname"], true);
         } else {
             // create a new playlist
             $name = $attrs->getRequired("name");
-            $papi->insertPlaylist($user, $date, $time, mb_substr($name, 0, IPlaylist::MAX_DESCRIPTION_LENGTH), $aid);
+            $papi->insertPlaylist($user, $date, $time, mb_substr($name, 0, PlaylistStore::MAX_DESCRIPTION_LENGTH), $aid);
             $playlist = $papi->lastInsertId();
         }
 
@@ -590,7 +590,7 @@ class Playlists implements RequestHandlerInterface {
                     try {
                         $stamp = PlaylistEntry::scrubTimestamp(
                                     new \DateTime($created), $window);
-                        $entry->setCreated($stamp?$stamp->format(IPlaylist::TIME_FORMAT_SQL):null);
+                        $entry->setCreated($stamp?$stamp->format(PlaylistStore::TIME_FORMAT_SQL):null);
                     } catch(\Throwable $e) {
                         $entry->setCreated(null);
                     }
@@ -610,13 +610,13 @@ class Playlists implements RequestHandlerInterface {
                 if($created == "auto") {
                     $autoTimestamp = $papi->isNowWithinShow(
                             ["showdate" => $date, "showtime" => $time]);
-                    $created = $autoTimestamp ? (new \DateTime("now"))->format(IPlaylist::TIME_FORMAT_SQL) : null;
+                    $created = $autoTimestamp ? (new \DateTime("now"))->format(PlaylistStore::TIME_FORMAT_SQL) : null;
                     $entry->setCreated($created);
                 } else if($created) {
                     try {
                         $stamp = PlaylistEntry::scrubTimestamp(
                                     new \DateTime($created), $window);
-                        $entry->setCreated($stamp?$stamp->format(IPlaylist::TIME_FORMAT_SQL):null);
+                        $entry->setCreated($stamp?$stamp->format(PlaylistStore::TIME_FORMAT_SQL):null);
                     } catch(\Throwable $e) {
                         $entry->setCreated(null);
                     }
@@ -687,7 +687,7 @@ class Playlists implements RequestHandlerInterface {
                         $aid = $list['airname'];
                     else {
                         // airname does not exist; try to create it
-                        $success = $this->djDBO->insertAirname(mb_substr($airname, 0, IDJ::MAX_AIRNAME_LENGTH), $user);
+                        $success = $this->djDBO->insertAirname(mb_substr($airname, 0, DJStore::MAX_AIRNAME_LENGTH), $user);
                         if($success > 0) {
                             // success!
                             $aid = $this->djDBO->lastInsertId();
@@ -806,7 +806,7 @@ class Playlists implements RequestHandlerInterface {
 
         try {
             $album = $event->relationships()->get("album")->related()->first("album");
-            $albumrec = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $album->id());
+            $albumrec = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $album->id());
             if(sizeof($albumrec)) {
                 // don't allow modification of album info if tag is set
                 $entry->setTag($album->id());
@@ -841,7 +841,7 @@ class Playlists implements RequestHandlerInterface {
         $created = $entry->getCreated();
         if($created == "auto" || !$created && $this->request->getApiVer() < 1.1) {
             $autoTimestamp = $this->playlistDBO->isNowWithinShow($list);
-            $created = $autoTimestamp ? (new \DateTime("now"))->format(IPlaylist::TIME_FORMAT_SQL) : null;
+            $created = $autoTimestamp ? (new \DateTime("now"))->format(PlaylistStore::TIME_FORMAT_SQL) : null;
         }
 
         if($created) {
@@ -849,7 +849,7 @@ class Playlists implements RequestHandlerInterface {
             try {
                 $stamp = PlaylistEntry::scrubTimestamp(new \DateTime($created), $window);
                 if($stamp)
-                    $entry->setCreated($created = $stamp->format(IPlaylist::TIME_FORMAT_SQL));
+                    $entry->setCreated($created = $stamp->format(PlaylistStore::TIME_FORMAT_SQL));
                 else
                     throw new \InvalidArgumentException("Time is outside show start/end times");
             } catch(\Exception $e) {
@@ -954,7 +954,7 @@ class Playlists implements RequestHandlerInterface {
             new PlaylistEntry($track);
 
         if($event->attributes()->getOptional("created") == "auto") {
-            $created = $this->playlistDBO->isNowWithinShow($list) ? (new \DateTime("now"))->format(IPlaylist::TIME_FORMAT_SQL) : null;
+            $created = $this->playlistDBO->isNowWithinShow($list) ? (new \DateTime("now"))->format(PlaylistStore::TIME_FORMAT_SQL) : null;
             $entry->setCreated($created);
         }
 
@@ -962,7 +962,7 @@ class Playlists implements RequestHandlerInterface {
 
         try {
             $album = $event->relationships()->get("album")->related()->first("album");
-            $albumrec = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $album->id());
+            $albumrec = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $album->id());
             if(sizeof($albumrec)) {
                 // don't allow modification of album info if tag is set
                 $entry->setTag($album->id());
@@ -982,7 +982,7 @@ class Playlists implements RequestHandlerInterface {
             try {
                 $stamp = PlaylistEntry::scrubTimestamp(new \DateTime($created), $window);
                 if($stamp)
-                    $entry->setCreated($stamp->format(IPlaylist::TIME_FORMAT_SQL));
+                    $entry->setCreated($stamp->format(PlaylistStore::TIME_FORMAT_SQL));
                 else
                     throw new \InvalidArgumentException("Time is outside show start/end times");
             } catch(\Exception $e) {

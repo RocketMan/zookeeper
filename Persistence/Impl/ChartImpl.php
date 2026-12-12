@@ -22,15 +22,17 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
 
 use Psr\Log\LoggerInterface;
 
+use ZK\Persistence\ChartStore;
+use ZK\Persistence\PlaylistStore;
 
 /**
  * Chart operations
  */
-class ChartImpl extends DBO implements IChart {
+class ChartImpl extends DBO implements ChartStore {
     public function __construct(
         protected LoggerInterface $logger,
         protected PDO $pdo,
@@ -586,7 +588,7 @@ class ChartImpl extends DBO implements IChart {
                          "AND l.showdate BETWEEN c.adddate AND c.pulldate " .
                  "WHERE l.showdate between ? AND ? " .
                          "AND t.artist NOT LIKE '" .
-                         IPlaylist::SPECIAL_TRACK . "%' " .
+                         PlaylistStore::SPECIAL_TRACK . "%' " .
                  "GROUP BY l.id " .
                  "ORDER BY l.showdate, l.showtime";
         $stmt = $this->prepare($query);

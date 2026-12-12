@@ -24,14 +24,14 @@
 
 namespace ZK\UI;
 
-use ZK\Engine\IArtwork;
-use ZK\Engine\IDJ;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IReview;
-use ZK\Engine\IUser;
 use ZK\Engine\Config;
 use ZK\Engine\RequestContext;
 use ZK\Engine\Zookeeper;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\DJStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\ReviewStore;
+use ZK\Persistence\UserStore;
 
 use ZK\UI\UICommon as UI;
 
@@ -55,12 +55,12 @@ class Reviews extends MenuItem {
     private $subaction;
 
     /**
-     * ILibrary::GENRES exclusive collection prefix, if any
+     * LibraryStore::GENRES exclusive collection prefix, if any
      */
     private static function getGenres(): array {
         return array_map(function($genre) {
             return array_reverse(explode(" - ", $genre))[0];
-        }, ILibrary::GENRES);
+        }, LibraryStore::GENRES);
     }
 
     public function __construct(
@@ -69,11 +69,11 @@ class Reviews extends MenuItem {
         protected TemplateFactoryUI $templateFactory,
         protected Home $home,
         protected Search $search,
-        protected IReview $reviewDBO,
-        protected IDJ $djDBO,
-        protected IUser $userDBO,
-        protected ILibrary $libraryDBO,
-        protected IArtwork $imageDBO,
+        protected ReviewStore $reviewDBO,
+        protected DJStore $djDBO,
+        protected UserStore $userDBO,
+        protected LibraryStore $libraryDBO,
+        protected ArtworkStore $imageDBO,
     ) {
         parent::__construct($requestContext, $templateFactory);
     }
@@ -191,12 +191,12 @@ class Reviews extends MenuItem {
             break;
         }
 
-        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag);
+        $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
         $this->libraryDBO->markAlbumsPlayable($albums);
         $album = $albums[0];
 
         if($album['bin']) {
-            $user = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $album['bin']);
+            $user = $this->libraryDBO->search(LibraryStore::PASSWD_NAME, 0, 1, $album['bin']);
             if(count($user))
                 $album['realname'] = $user[0]['realname'];
         }
@@ -269,14 +269,14 @@ class Reviews extends MenuItem {
         }
 
         // find the album
-        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag);
+        $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
         if(!count($albums))
             return;
 
         $artist = $albums[0]["iscoll"] ? "Various Artists" : $albums[0]["artist"];
         $album = $albums[0]["album"];
 
-        $user = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $this->requestContext->getSession()->getUser());
+        $user = $this->libraryDBO->search(LibraryStore::PASSWD_NAME, 0, 1, $this->requestContext->getSession()->getUser());
         if(!count($user))
             return;
 
@@ -339,7 +339,7 @@ class Reviews extends MenuItem {
         }
 
         // find the album
-        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag);
+        $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
         if(!count($albums))
             return;
 
@@ -503,7 +503,7 @@ class Reviews extends MenuItem {
        
             $from = "$name <$email>";
     
-            $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag);
+            $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
             $artist = strcmp(substr($albums[0]["artist"], 0, 8), "[coll]: ")?
                           UI::deLatin1ify($albums[0]["artist"]):"Various Artists";
             $album = UI::deLatin1ify($albums[0]["album"]);
@@ -544,15 +544,15 @@ class Reviews extends MenuItem {
             return;
         }
 
-        $airname = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("airname", '')), 0, IDJ::MAX_AIRNAME_LENGTH);
+        $airname = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("airname", '')), 0, DJStore::MAX_AIRNAME_LENGTH);
 
-        $user = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $this->requestContext->getSession()->getUser());
+        $user = $this->libraryDBO->search(LibraryStore::PASSWD_NAME, 0, 1, $this->requestContext->getSession()->getUser());
         $self = "(" . $user[0]["realname"] . ")";
         $errorMessage = "";
         $private = $this->requestContext->getRequest()->getRequestParam("private");
         if ($this->requestContext->getRequest()->getPostParam("validate", false)) {
             $button = $this->requestContext->getRequest()->getRequestParam("button");
-            $review = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("review")), 0, IReview::MAX_REVIEW_LENGTH);
+            $review = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("review")), 0, ReviewStore::MAX_REVIEW_LENGTH);
 
             if ($button != "edit-delete" && mb_strlen($review) == 0) {
                 $errorMessage = $button == "post-review"
@@ -568,7 +568,7 @@ class Reviews extends MenuItem {
                 $aid = $djapi->getAirname($airname, $this->requestContext->getSession()->getUser());
                 if(!$aid) {
                     // airname does not exist; try to create it
-                    $success = $djapi->insertAirname(mb_substr($airname, 0, IDJ::MAX_AIRNAME_LENGTH), $this->requestContext->getSession()->getUser());
+                    $success = $djapi->insertAirname(mb_substr($airname, 0, DJStore::MAX_AIRNAME_LENGTH), $this->requestContext->getSession()->getUser());
                     if($success > 0) {
                         // success!
                         $aid = $djapi->lastInsertId();
@@ -594,7 +594,7 @@ class Reviews extends MenuItem {
                 $errorMessage = "<h4 class='error'>Review not posted.  Try again later.</h4>\n";
                 break;
             case "edit-save":
-                $review = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("review")), 0, IReview::MAX_REVIEW_LENGTH);
+                $review = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("review")), 0, ReviewStore::MAX_REVIEW_LENGTH);
                 $success = $this->reviewDBO->updateReview($this->requestContext->getRequest()->getRequestParam("tag"), $private, $aid, $review, $this->requestContext->getSession()->getUser());
                 if($success >= 0) {
                     if($this->requestContext->getRequest()->getRequestParam("noise", false))
@@ -628,7 +628,7 @@ class Reviews extends MenuItem {
                 $airname = $saveAirname;
         }
         
-        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $this->requestContext->getRequest()->getRequestParam("tag"));
+        $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $this->requestContext->getRequest()->getRequestParam("tag"));
 
         $airnames = [];
         $records = $this->djDBO->getAirnames($this->requestContext->getSession()->getUser());
@@ -649,7 +649,7 @@ class Reviews extends MenuItem {
         $this->addVar("review", $review ?? '');
         $this->addVar("private", $private ?? 0);
         $this->addVar("exported", !$export || isset($exportid));
-        $this->addVar("MAX_AIRNAME_LENGTH", IDJ::MAX_AIRNAME_LENGTH);
-        $this->addVar("MAX_REVIEW_LENGTH", IReview::MAX_REVIEW_LENGTH);
+        $this->addVar("MAX_AIRNAME_LENGTH", DJStore::MAX_AIRNAME_LENGTH);
+        $this->addVar("MAX_REVIEW_LENGTH", ReviewStore::MAX_REVIEW_LENGTH);
     }
 }

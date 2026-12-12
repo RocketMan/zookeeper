@@ -25,9 +25,9 @@
 namespace ZK\Controllers;
 
 use ZK\Engine\Config;
-use ZK\Engine\IUser;
 use ZK\Engine\RequestContext;
 use ZK\Engine\Zookeeper;
+use ZK\Persistence\UserStore;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\RequestOptions;
@@ -36,7 +36,7 @@ class SSOCommon {
     public function __construct(
         protected Config $config,
         protected RequestContext $requestContext,
-        protected IUser $userDBO,
+        protected UserStore $userDBO,
     ) {}
 
     // validate the assertion

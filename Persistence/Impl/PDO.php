@@ -22,10 +22,9 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
 
 use Psr\Log\LoggerInterface;
-
 
 /**
  * \PDO decorator that logs errors, as well as provides pre-MySQL 5.7.5

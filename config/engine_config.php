@@ -4,15 +4,15 @@
  */
 $config = [
     'engine' => [
-        ZK\Engine\IArtwork::class =>        ZK\Engine\ArtworkImpl::class,
-        ZK\Engine\IDJ::class =>             ZK\Engine\DJImpl::class,
-        ZK\Engine\IChart::class =>          ZK\Engine\ChartImpl::class,
-        ZK\Engine\IEditor::class =>         ZK\Engine\EditorImpl::class,
-        ZK\Engine\ILibrary::class =>        ZK\Engine\LibraryImpl::class,
-        ZK\Engine\IPlaylist::class =>       ZK\Engine\PlaylistImpl::class,
-        ZK\Engine\IReview::class =>         ZK\Engine\ReviewImpl::class,
-        ZK\Engine\IUser::class =>           ZK\Engine\UserImpl::class,
-        ZK\Engine\IUserAuth::class =>       ZK\Engine\UserAuthImpl::class,
+        ZK\Persistence\ArtworkStore::class =>    ZK\Persistence\Impl\ArtworkImpl::class,
+        ZK\Persistence\DJStore::class =>         ZK\Persistence\Impl\DJImpl::class,
+        ZK\Persistence\ChartStore::class =>      ZK\Persistence\Impl\ChartImpl::class,
+        ZK\Persistence\EditorStore::class =>     ZK\Persistence\Impl\EditorImpl::class,
+        ZK\Persistence\LibraryStore::class =>    ZK\Persistence\Impl\LibraryImpl::class,
+        ZK\Persistence\PlaylistStore::class =>   ZK\Persistence\Impl\PlaylistImpl::class,
+        ZK\Persistence\ReviewStore::class =>     ZK\Persistence\Impl\ReviewImpl::class,
+        ZK\Persistence\UserStore::class =>       ZK\Persistence\Impl\UserImpl::class,
+        ZK\Persistence\UserAuth::class =>        ZK\Persistence\Impl\UserAuthImpl::class,
     ],
     'router' => [
         'class' => ZK\Engine\Router::class,

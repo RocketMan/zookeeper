@@ -22,13 +22,11 @@
  *
  */
 
-namespace ZK\Engine;
-
-use ZK\Engine\ILibrary;
+namespace ZK\Persistence;
 
 class PlaylistEntryFactory {
     public function __construct(
-        protected ILibrary $libraryDBO,
+        protected LibraryStore $libraryDBO,
     ) {}
 
     public function fromJSON($json): PlaylistEntry {

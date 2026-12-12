@@ -24,8 +24,8 @@
 
 namespace ZK\UI;
 
-use ZK\Engine\IUser;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\UserStore;
 
 use ZK\UI\UICommon as UI;
 
@@ -33,7 +33,7 @@ class ChangePass extends MenuItem {
     public function __construct(
         protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
-        protected IUser $userDBO,
+        protected UserStore $userDBO,
     ) {
         parent::__construct($requestContext, $templateFactory);
     }

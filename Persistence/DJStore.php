@@ -3,7 +3,7 @@
  * Zookeeper Online
  *
  * @author Jim Mason <jmason@ibinx.com>
- * @copyright Copyright (C) 1997-2025 Jim Mason <jmason@ibinx.com>
+ * @copyright Copyright (C) 1997-2023 Jim Mason <jmason@ibinx.com>
  * @link https://zookeeper.ibinx.com/
  * @license GPL-3.0
  *
@@ -22,21 +22,18 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence;
 
 /**
- * Library Editor operations
+ * DJ operations
  */
-interface IEditor {
-    const MAX_PLAYABLE_URL_LENGTH = 2083;
+interface DJStore {
+    const MAX_AIRNAME_LENGTH = 30;
 
-    function insertUpdateAlbum(&$album, $tracks, $label);
-    function insertUpdateLabel(&$label);
-    function deleteAlbum($tag);
-    function deleteLabel($pubkey);
-    function enqueueTag($tag, $user);
-    function dequeueTag($tag, $user);
-    function getNumQueuedTags($user);
-    function getQueuedTags($user);
-    function setLocation($tag, $location, $bin=null);
+    function getAirnames($user=0, $id=0, $noPrune=0);
+    function getActiveAirnames($viewAll=0);
+    function getAirname($djname, $user="");
+    function updateAirname($djname, $user, $url, $email, $id=0);
+    function insertAirname($djname, $user);
+    function reassignAirname($id, $fromUser, $toUser);
 }

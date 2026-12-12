@@ -22,15 +22,19 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
 
 use Psr\Log\LoggerInterface;
 
+use ZK\Engine\Config;
+use ZK\Engine\RequestContext;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\PlaylistStore;
 
 /**
  * Library operations
  */
-class LibraryImpl extends DBO implements ILibrary {
+class LibraryImpl extends DBO implements LibraryStore {
     const DEFAULT_FT_LIMIT = 35;
     const MAX_FT_LIMIT = 200;
     const ENHANCED_COLLATION = false;
@@ -86,7 +90,7 @@ class LibraryImpl extends DBO implements ILibrary {
                   "LEFT JOIN lists l ON t.list = l.id " .
                   "LEFT JOIN airnames a ON l.airname = a.id " .
                   "WHERE l.airname IS NOT NULL AND " .
-                  "t.artist NOT LIKE '" . IPlaylist::SPECIAL_TRACK . "%' AND " .
+                  "t.artist NOT LIKE '" . PlaylistStore::SPECIAL_TRACK . "%' AND " .
                   "MATCH (artist,album,track) AGAINST(? IN BOOLEAN MODE) " .
                   "ORDER BY showdate DESC, list DESC, t.id" ],
          [ "reviews", "reviewrec", "reviews", "review",
@@ -199,12 +203,12 @@ class LibraryImpl extends DBO implements ILibrary {
             $search = trim(substr($search, 0, strlen($search)-1))."%";
 
             // return empty for degenerate search
-            if ($tableIndex != ILibrary::PASSWD_NAME &&
+            if ($tableIndex != LibraryStore::PASSWD_NAME &&
                     strlen($search) < 4) return $count >= 0 ? $retVal : 0;
         }
 
         switch($tableIndex) {
-        case ILibrary::ALBUM_ARTIST:
+        case LibraryStore::ALBUM_ARTIST:
             $query = "SELECT tag, artist, album, category, medium, size, ".
                      "created, updated, a.pubkey, location, bin, iscoll, ".
                      "name, address, city, state, zip, ".
@@ -226,12 +230,12 @@ class LibraryImpl extends DBO implements ILibrary {
                      "LIMIT ?, ?";
             $bindType = 4;
             break;
-        case ILibrary::ALBUM_KEY:
+        case LibraryStore::ALBUM_KEY:
             settype($search, "integer");
             $query = "SELECT * FROM albumvol a LEFT JOIN publist p ON a.pubkey = p.pubkey WHERE tag=? LIMIT ?, ?";
             $bindType = 3;
             break;
-        case ILibrary::ALBUM_NAME:
+        case LibraryStore::ALBUM_NAME:
             $query = "SELECT tag, artist, album, category, medium, size, ".
                      "created, updated, a.pubkey, location, bin, iscoll, ".
                      "name, address, city, state, zip, ".
@@ -243,7 +247,7 @@ class LibraryImpl extends DBO implements ILibrary {
                      "LIMIT ?, ?";
             $bindType = 3;
             break;
-        case ILibrary::ALBUM_PUBKEY:
+        case LibraryStore::ALBUM_PUBKEY:
             settype($search, "integer");
             $query = "SELECT tag, artist, album, category, medium, size, ".
                      "created, updated, a.pubkey, location, bin, iscoll, ".
@@ -256,28 +260,28 @@ class LibraryImpl extends DBO implements ILibrary {
                      "LIMIT ?, ?";
             $bindType = 3;
             break;
-        case ILibrary::COLL_KEY:
+        case LibraryStore::COLL_KEY:
             settype($search, "integer");
             $query = "SELECT * FROM colltracknames WHERE tag=? ORDER BY seq LIMIT ?, ?";
             $bindType = 3;
             break;
-        case ILibrary::LABEL_NAME:
+        case LibraryStore::LABEL_NAME:
             $query = "SELECT * FROM publist WHERE name LIKE ? LIMIT ?, ?";
             $bindType = 3;
             break;
-        case ILibrary::LABEL_PUBKEY:
+        case LibraryStore::LABEL_PUBKEY:
             $query = "SELECT * FROM publist WHERE pubkey=?";
             $bindType = 1;
             break;
-        case ILibrary::TRACK_KEY:
+        case LibraryStore::TRACK_KEY:
             $query = "SELECT * FROM tracknames WHERE tag=? ORDER BY seq LIMIT ?, ?";
             $bindType = 3;
             break;
-        case ILibrary::PASSWD_NAME:
+        case LibraryStore::PASSWD_NAME:
             $query = "SELECT * FROM users WHERE name LIKE ? ORDER BY name LIMIT ?, ?";
             $bindType = 3;
             break;
-        case ILibrary::TRACK_NAME:
+        case LibraryStore::TRACK_NAME:
             // JM 2006-11-27 disallow wildcard track searches on short strings
             // to prevent interminable UNION filesort
             if($olen < 4 && substr($search, -1) == "%")
@@ -303,7 +307,7 @@ class LibraryImpl extends DBO implements ILibrary {
                      "LIMIT ?, ?";
             $bindType = 4;
             break;
-        case ILibrary::ALBUM_AIRNAME:
+        case LibraryStore::ALBUM_AIRNAME:
             $query = "SELECT r.id, artist, album, category, medium, ".
                      "size, a.created, a.updated, a.pubkey, location, bin, a.tag, iscoll, ".
                      "p.name, DATE_FORMAT(r.created, GET_FORMAT(DATE, 'ISO')) reviewed ".
@@ -318,7 +322,7 @@ class LibraryImpl extends DBO implements ILibrary {
             $query .= "LIMIT ?, ?";
             $bindType = 3;
             break;
-        case ILibrary::ALBUM_LOCATION:
+        case LibraryStore::ALBUM_LOCATION:
             $query = "SELECT * FROM albumvol a LEFT JOIN publist p ON a.pubkey = p.pubkey WHERE location=? ";
             $bindType = 3;
             $params = explode('|', $search);
@@ -330,7 +334,7 @@ class LibraryImpl extends DBO implements ILibrary {
             $query .= self::orderBy($sortBy);
             $query .= "LIMIT ?, ?";
             break;
-        case ILibrary::ALBUM_HASHTAG:
+        case LibraryStore::ALBUM_HASHTAG:
             $query = "SELECT artist, album, category, medium, size, ".
                      "a.created, a.updated, a.pubkey, location, bin, a.tag, iscoll, p.name ".
                      "FROM reviews_hashtags r LEFT JOIN albumvol a ON a.tag = r.tag ".
@@ -614,7 +618,7 @@ class LibraryImpl extends DBO implements ILibrary {
         $split = '';
         $parts = array_pad(explode('|', $key), 3, '');
         switch($op) {
-        case ILibrary::OP_PREV_LINE:
+        case LibraryStore::OP_PREV_LINE:
             $query = "SELECT * FROM albumvol a LEFT JOIN publist p ON a.pubkey = p.pubkey WHERE artist < ? OR (artist = ? AND album < ?) OR (artist = ? AND album = ? AND tag < ?) ORDER BY artist DESC, album DESC, tag DESC LIMIT 1";
             $stmt = $this->prepare($query);
             $stmt->bindValue(1, $parts[0]);
@@ -644,7 +648,7 @@ class LibraryImpl extends DBO implements ILibrary {
                 $stmt->bindValue(7, (int)($limit)-1, \PDO::PARAM_INT);
             }
             break;
-        case ILibrary::OP_NEXT_LINE:
+        case LibraryStore::OP_NEXT_LINE:
             $query = "SELECT * FROM albumvol a LEFT JOIN publist p ON a.pubkey = p.pubkey WHERE artist > ? OR (artist = ? AND album > ?) OR (artist = ? AND album = ? AND tag > ?) ORDER BY artist, album, tag LIMIT ?";
             $stmt = $this->prepare($query);
             $stmt->bindValue(1, $parts[0]);
@@ -655,7 +659,7 @@ class LibraryImpl extends DBO implements ILibrary {
             $stmt->bindValue(6, $parts[2]);
             $stmt->bindValue(7, (int)$limit, \PDO::PARAM_INT);
             break;
-        case ILibrary::OP_PREV_PAGE:
+        case LibraryStore::OP_PREV_PAGE:
             $query = "SELECT * FROM albumvol a LEFT JOIN publist p ON a.pubkey = p.pubkey WHERE artist < ? OR (artist = ? AND album < ?) OR (artist = ? AND album = ? AND tag <= ?) ORDER BY artist DESC, album DESC, tag DESC LIMIT ?";
             $stmt = $this->prepare($query);
             $stmt->bindValue(1, $parts[0]);
@@ -667,7 +671,7 @@ class LibraryImpl extends DBO implements ILibrary {
             $stmt->bindValue(7, (int)$limit, \PDO::PARAM_INT);
             $reverse = 1;
             break;
-        case ILibrary::OP_NEXT_PAGE:
+        case LibraryStore::OP_NEXT_PAGE:
             $query = "SELECT * FROM albumvol a LEFT JOIN publist p ON a.pubkey = p.pubkey WHERE artist > ? OR (artist = ? AND album > ?) OR (artist = ? AND album = ? AND tag >= ?) ORDER BY artist, album, tag LIMIT ?";
             $stmt = $this->prepare($query);
             $stmt->bindValue(1, $parts[0]);
@@ -678,9 +682,9 @@ class LibraryImpl extends DBO implements ILibrary {
             $stmt->bindValue(6, $parts[2]);
             $stmt->bindValue(7, (int)$limit, \PDO::PARAM_INT);
             break;
-        case ILibrary::OP_BY_NAME:
-        case ILibrary::OP_BY_TAG:
-            if($op == ILibrary::OP_BY_TAG) {
+        case LibraryStore::OP_BY_NAME:
+        case LibraryStore::OP_BY_TAG:
+            if($op == LibraryStore::OP_BY_TAG) {
                 $query = "SELECT artist, album FROM albumvol WHERE tag = ?";
                 $stmt = $this->prepare($query);
                 $stmt->bindValue(1, $key);
@@ -702,8 +706,8 @@ class LibraryImpl extends DBO implements ILibrary {
                 }
             }
     
-            if($split || $op == ILibrary::OP_BY_TAG) {
-                if($op == ILibrary::OP_BY_TAG) {
+            if($split || $op == LibraryStore::OP_BY_TAG) {
+                if($op == LibraryStore::OP_BY_TAG) {
                     $query = "SELECT * FROM albumvol a LEFT JOIN publist p ON a.pubkey = p.pubkey WHERE artist < ? OR (artist = ? AND album < ?) OR (artist = ? AND album = ? AND tag < ?) ORDER BY artist DESC, album DESC, tag DESC LIMIT ?";
                     $stmt = $this->prepare($query);
                     $stmt->bindValue(1, $aartist);
@@ -732,7 +736,7 @@ class LibraryImpl extends DBO implements ILibrary {
                 } else {
                     $cache = array_reverse($records);
                     $selected = $num;
-                    if($op == ILibrary::OP_BY_TAG) {
+                    if($op == LibraryStore::OP_BY_TAG) {
                         $query = "SELECT * FROM albumvol a LEFT JOIN publist p ON a.pubkey = p.pubkey WHERE artist > ? OR (artist = ? AND album > ?) OR (artist = ? AND album = ? AND tag >= ?) ORDER BY artist, album, tag LIMIT ?";
                         $stmt = $this->prepare($query);
                         $stmt->bindValue(1, $aartist);
@@ -768,7 +772,7 @@ class LibraryImpl extends DBO implements ILibrary {
                 $query = "SELECT * FROM albumvol a LEFT JOIN publist p ON a.pubkey = p.pubkey ORDER BY artist, album, tag LIMIT ?";
                 $stmt = $this->prepare($query);
                 $stmt->bindValue(1, (int)$limit, \PDO::PARAM_INT);
-            } else if ($op < ILibrary::OP_BY_NAME) {
+            } else if ($op < LibraryStore::OP_BY_NAME) {
                 // Handle case of forward scroll on the last page
                 $query = "SELECT * FROM albumvol a LEFT JOIN publist p ON a.pubkey = p.pubkey WHERE artist > ? OR (artist = ? AND album > ?) OR (artist = ? AND album = ? AND tag >= ?) ORDER BY artist, album, tag LIMIT ?";
                 $stmt = $this->prepare($query);
@@ -798,7 +802,7 @@ class LibraryImpl extends DBO implements ILibrary {
         $split = '';
         $parts = array_pad(explode('|', $key), 2, '');
         switch($op) {
-        case ILibrary::OP_PREV_LINE:
+        case LibraryStore::OP_PREV_LINE:
             $query = "SELECT * FROM publist WHERE name <> '' AND name < ? OR (name = ? AND pubkey < ?) ORDER BY name DESC, pubkey DESC LIMIT 1";
             $stmt = $this->prepare($query);
             $stmt->bindValue(1, $parts[0]);
@@ -822,7 +826,7 @@ class LibraryImpl extends DBO implements ILibrary {
                 $stmt->bindValue(4, (int)($limit)-1, \PDO::PARAM_INT);
             }
             break;
-        case ILibrary::OP_NEXT_LINE:
+        case LibraryStore::OP_NEXT_LINE:
             $query = "SELECT * FROM publist WHERE name <> '' AND name > ? OR (name = ? AND pubkey > ?) ORDER BY name, pubkey LIMIT ?";
             $stmt = $this->prepare($query);
             $stmt->bindValue(1, $parts[0]);
@@ -830,7 +834,7 @@ class LibraryImpl extends DBO implements ILibrary {
             $stmt->bindValue(3, $parts[1]);
             $stmt->bindValue(4, (int)$limit, \PDO::PARAM_INT);
             break;
-        case ILibrary::OP_PREV_PAGE:
+        case LibraryStore::OP_PREV_PAGE:
             $query = "SELECT * FROM publist WHERE name <> '' AND name < ? OR (name = ? AND pubkey <= ?) ORDER BY name DESC, pubkey DESC LIMIT ?";
             $stmt = $this->prepare($query);
             $stmt->bindValue(1, $parts[0]);
@@ -839,7 +843,7 @@ class LibraryImpl extends DBO implements ILibrary {
             $stmt->bindValue(4, (int)$limit, \PDO::PARAM_INT);
             $reverse = 1;
             break;
-        case ILibrary::OP_NEXT_PAGE:
+        case LibraryStore::OP_NEXT_PAGE:
             $query = "SELECT * FROM publist WHERE name <> '' AND name > ? OR (name = ? AND pubkey >= ?) ORDER BY name, pubkey LIMIT ?";
             $stmt = $this->prepare($query);
             $stmt->bindValue(1, $parts[0]);
@@ -847,9 +851,9 @@ class LibraryImpl extends DBO implements ILibrary {
             $stmt->bindValue(3, $parts[1]);
             $stmt->bindValue(4, (int)$limit, \PDO::PARAM_INT);
             break;
-        case ILibrary::OP_BY_NAME:
-        case ILibrary::OP_BY_TAG:
-            if($op == ILibrary::OP_BY_TAG) {
+        case LibraryStore::OP_BY_NAME:
+        case LibraryStore::OP_BY_TAG:
+            if($op == LibraryStore::OP_BY_TAG) {
                 $query = "SELECT l.name FROM publist l, albumvol a WHERE a.tag = $key AND a.pubkey = l.pubkey LIMIT 1";
                 $stmt = $this->prepare($query);
                 $stmt->execute();
@@ -911,7 +915,7 @@ class LibraryImpl extends DBO implements ILibrary {
                 $query = "SELECT * FROM publist WHERE name <> '' ORDER BY name, pubkey LIMIT ?";
                 $stmt = $this->prepare($query);
                 $stmt->bindValue(1, (int)$limit, \PDO::PARAM_INT);
-            } else if ($op < ILibrary::OP_BY_NAME) {
+            } else if ($op < LibraryStore::OP_BY_NAME) {
                 // Handle case of forward scroll on the last page
                 $parts = array_pad(explode('|', $key), 2, '');
                 $query = "SELECT * FROM publist WHERE name <> '' AND name > ? OR (name = ? AND pubkey >= ?) ORDER BY name, pubkey LIMIT ?";

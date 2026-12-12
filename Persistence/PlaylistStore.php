@@ -22,12 +22,12 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence;
 
 /**
  * Playlist operations
  */
-interface IPlaylist {
+interface PlaylistStore {
     /**
      * minimum show length (in minutes)
      */

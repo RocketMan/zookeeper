@@ -22,10 +22,9 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
 
 use Psr\Log\LoggerInterface;
-
 
 /**
  * Row iterator

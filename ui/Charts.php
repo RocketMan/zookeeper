@@ -25,10 +25,9 @@
 namespace ZK\UI;
 
 use ZK\Engine\Config;
-use ZK\Engine\IChart;
-use ZK\Engine\ILibrary;
-use ZK\Engine\PlaylistEntry;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\ChartStore;
+use ZK\Persistence\PlaylistEntry;
 
 class Charts extends MenuItem {
     const DECENNIUM_CHART = false;
@@ -41,7 +40,7 @@ class Charts extends MenuItem {
         protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected Home $home,
-        protected IChart $chartDBO,
+        protected ChartStore $chartDBO,
     ) {
         parent::__construct($requestContext, $templateFactory);
     }

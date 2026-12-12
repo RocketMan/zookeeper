@@ -25,8 +25,8 @@
 namespace ZK\Controllers;
 
 use ZK\Engine\Config;
-use ZK\Engine\IUser;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\UserStore;
 
 class SSOLogin implements Controller {
     private $action;
@@ -35,7 +35,7 @@ class SSOLogin implements Controller {
     public function __construct(
         protected Config $config,
         protected RequestContext $requestContext,
-        protected IUser $userDBO,
+        protected UserStore $userDBO,
         protected SSOCommon $ssoCommon,
     ) {}
 

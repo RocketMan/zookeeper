@@ -24,9 +24,7 @@
 
 namespace ZK\API;
 
-use ZK\Engine\IArtwork;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IReview;
+use ZK\Persistence\LibraryStore;
 
 use Enm\JsonApi\Exception\BadRequestException;
 use Enm\JsonApi\Model\Document\Document;
@@ -70,7 +68,7 @@ trait OffsetPaginationTrait {
                 $resource = $map[$tag];
                 $tracks = $resource->attributes()->getOptional("tracks");
             } else {
-                // ILibrary::TRACK_NAME returns '[coll]: title' in the
+                // LibraryStore::TRACK_NAME returns '[coll]: title' in the
                 // album field (normally in artist) and the track artist
                 // in artist.  For reconstituting the album record, we
                 // temporarily restore the original artist.
@@ -92,7 +90,7 @@ trait OffsetPaginationTrait {
                     // optionally backfill the name for now; we may get rid
                     // of this if there is a perceptable performance hit
                     if(!isset($record["name"])) {
-                        $labels = $this->libraryDBO->search(ILibrary::LABEL_PUBKEY, 0, 1, $record["pubkey"]);
+                        $labels = $this->libraryDBO->search(LibraryStore::LABEL_PUBKEY, 0, 1, $record["pubkey"]);
                         if(sizeof($labels))
                             $record["name"] = $labels[0]["name"];
                     }
@@ -164,14 +162,14 @@ trait OffsetPaginationTrait {
         if(!$ops)
             throw new BadRequestException("Must specify filter.  May be one of: ".implode(", ", array_keys($paginateOps)));
 
-        if($ops[0] == ILibrary::ALBUM_LOCATION) {
+        if($ops[0] == LibraryStore::ALBUM_LOCATION) {
             // require authentication to prevent database scraping
             if(!$this->request->getSession()->isAuth("u"))
                 throw new UnauthorizedRequestException("Operation requires authentication");
-            $locations = array_values(ILibrary::LOCATIONS);
+            $locations = array_values(LibraryStore::LOCATIONS);
             $locationMap = array_combine(
                 array_map("strtolower", $locations),
-                array_keys(ILibrary::LOCATIONS));
+                array_keys(LibraryStore::LOCATIONS));
             $normalKey = strtolower($key);
 
             if(!array_key_exists($normalKey, $locationMap))
@@ -180,7 +178,7 @@ trait OffsetPaginationTrait {
             $key = $locationMap[$normalKey];
 
             // allow optional bin constraint for storage
-            if($key == ILibrary::LOCATION_STORAGE && $request->hasFilter("bin"))
+            if($key == LibraryStore::LOCATION_STORAGE && $request->hasFilter("bin"))
                 $key .= "|" . $request->filterValue("bin");
         }
 
@@ -213,10 +211,10 @@ trait OffsetPaginationTrait {
         }
 
         switch($ops[0]) {
-        case ILibrary::ALBUM_AIRNAME: // referenced only from Albums
+        case LibraryStore::ALBUM_AIRNAME: // referenced only from Albums
             $result = $this instanceof Albums ? $this->marshallReviews($records, $links) : null;
             break;
-        case ILibrary::TRACK_NAME:
+        case LibraryStore::TRACK_NAME:
             $result = $this->fromTrackSearch($records, $links);
             break;
         case Playlists::PLAYLIST_SEARCH:

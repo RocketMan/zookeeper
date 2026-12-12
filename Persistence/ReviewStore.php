@@ -22,12 +22,12 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence;
 
 /**
  * Music review operations
  */
-interface IReview {
+interface ReviewStore {
     /*
      * MAX_REVIEW_LENGTH is the maximum length of the music review in
      * characters.  This is an administrative limit, as the underlying

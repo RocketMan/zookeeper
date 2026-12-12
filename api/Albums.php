@@ -24,10 +24,10 @@
 
 namespace ZK\API;
 
-use ZK\Engine\IArtwork;
-use ZK\Engine\IEditor;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IReview;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\EditorStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\ReviewStore;
 
 use Enm\JsonApi\Exception\BadRequestException;
 use Enm\JsonApi\Exception\ResourceNotFoundException;
@@ -64,19 +64,19 @@ class Albums implements RequestHandlerInterface {
     const LINKS_ALL = ~0;
 
     private static $paginateOps = [
-        "artist" =>               [ ILibrary::ALBUM_ARTIST, null ],
-        "album" =>                [ ILibrary::ALBUM_NAME, null ],
-        "location" =>             [ ILibrary::ALBUM_LOCATION, null ],
-        "track" =>                [ ILibrary::TRACK_NAME, null ],
-        "label.id" =>             [ ILibrary::ALBUM_PUBKEY, null ],
-        "reviews.airname.id" =>   [ ILibrary::ALBUM_AIRNAME, null ],
-        "reviews.hashtag" =>      [ ILibrary::ALBUM_HASHTAG, null ],
+        "artist" =>               [ LibraryStore::ALBUM_ARTIST, null ],
+        "album" =>                [ LibraryStore::ALBUM_NAME, null ],
+        "location" =>             [ LibraryStore::ALBUM_LOCATION, null ],
+        "track" =>                [ LibraryStore::TRACK_NAME, null ],
+        "label.id" =>             [ LibraryStore::ALBUM_PUBKEY, null ],
+        "reviews.airname.id" =>   [ LibraryStore::ALBUM_AIRNAME, null ],
+        "reviews.hashtag" =>      [ LibraryStore::ALBUM_HASHTAG, null ],
         "match(artist)" =>        [ -1, "artists" ],
         "match(artist,album)" =>  [ -1, "albums" ],
         "match(album,artist)" =>  [ -1, "albums" ],
-        "match(artist,track)" =>  [ ILibrary::TRACK_NAME, "compilations" ],
-        "match(track,artist)" =>  [ ILibrary::TRACK_NAME, "compilations" ],
-        "match(track)" =>         [ ILibrary::TRACK_NAME, "tracks" ],
+        "match(artist,track)" =>  [ LibraryStore::TRACK_NAME, "compilations" ],
+        "match(track,artist)" =>  [ LibraryStore::TRACK_NAME, "compilations" ],
+        "match(track)" =>         [ LibraryStore::TRACK_NAME, "tracks" ],
     ];
 
     private const NONALNUM='/([^\p{L}\d\'\x{2019}])/u';
@@ -113,20 +113,20 @@ class Albums implements RequestHandlerInterface {
 
     public static function getFieldValueToCodeMap() {
         return [
-            ["category", array_flip(ILibrary::GENRES)],
-            ["medium", array_flip(ILibrary::MEDIA)],
-            ["size", array_flip(ILibrary::LENGTHS)],
-            ["location", array_flip(ILibrary::LOCATIONS)]
+            ["category", array_flip(LibraryStore::GENRES)],
+            ["medium", array_flip(LibraryStore::MEDIA)],
+            ["size", array_flip(LibraryStore::LENGTHS)],
+            ["location", array_flip(LibraryStore::LOCATIONS)]
         ];
     }
 
     public function __construct(
         protected ClientRequest $request,
         protected Labels $labels,
-        protected ILibrary $libraryDBO,
-        protected IArtwork $imageDBO,
-        protected IEditor $editorDBO,
-        protected IReview $reviewDBO,
+        protected LibraryStore $libraryDBO,
+        protected ArtworkStore $imageDBO,
+        protected EditorStore $editorDBO,
+        protected ReviewStore $reviewDBO,
     ) {}
 
     public function fromRecord($rec, $wantTracks = true) {
@@ -139,22 +139,22 @@ class Albums implements RequestHandlerInterface {
 
             switch($field) {
             case "category":
-                $value = ILibrary::GENRES[$rec[$field]];
+                $value = LibraryStore::GENRES[$rec[$field]];
                 break;
             case "medium":
-                $value = ILibrary::MEDIA[$rec[$field]];
+                $value = LibraryStore::MEDIA[$rec[$field]];
                 break;
             case "size":
-                $value = ILibrary::LENGTHS[$rec[$field] ?? 'F'];
+                $value = LibraryStore::LENGTHS[$rec[$field] ?? 'F'];
                 break;
             case "location":
-                $value = ILibrary::LOCATIONS[$rec[$field]];
+                $value = LibraryStore::LOCATIONS[$rec[$field]];
                 break;
             case "coll":
                 $value = $rec["iscoll"]?true:false;
                 break;
             case "bin":
-                $value = $rec["location"] == ILibrary::LOCATION_STORAGE ? $rec[$field] ?? null : null;
+                $value = $rec["location"] == LibraryStore::LOCATION_STORAGE ? $rec[$field] ?? null : null;
                 break;
             default:
                 $value = $rec[$field] ?? null;
@@ -169,9 +169,9 @@ class Albums implements RequestHandlerInterface {
         if($wantTracks) {
             $fields = self::TRACK_FIELDS;
             if($rec["iscoll"])
-                $key = ILibrary::COLL_KEY;
+                $key = LibraryStore::COLL_KEY;
             else {
-                $key = ILibrary::TRACK_KEY;
+                $key = LibraryStore::TRACK_KEY;
                 $fields = array_diff($fields, ["artist"]);
             }
             $tracks = $this->libraryDBO->search($key, 0, 200, $rec["tag"]);
@@ -317,7 +317,7 @@ class Albums implements RequestHandlerInterface {
         $printq = $id == "printq" && $this->request->getSession()->isAuth("m");
         $albums = $printq ?
             $this->editorDBO->getQueuedTags($this->request->getSession()->getUser())->asArray() :
-            $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $id);
+            $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $id);
         if(sizeof($albums) == 0 && !$printq)
             throw new ResourceNotFoundException("album", $request->id());
 
@@ -332,26 +332,26 @@ class Albums implements RequestHandlerInterface {
         // https://jsonapi.org/profiles/ethanresnick/cursor-pagination/
 
         if($request->hasFilter("artist")) {
-            $op = ILibrary::OP_BY_NAME;
+            $op = LibraryStore::OP_BY_NAME;
             $key = $request->filterValue("artist");
         } else if($request->hasFilter("id")) {
-            $op = ILibrary::OP_BY_TAG;
+            $op = LibraryStore::OP_BY_TAG;
             $key = $request->filterValue("id");
         } else if($request->hasPagination("before")) {
             // previous page
-            $op = ILibrary::OP_PREV_PAGE;
+            $op = LibraryStore::OP_PREV_PAGE;
             $key = $request->paginationValue("before");
         } else if($request->hasPagination("after")) {
             // next page
-            $op = ILibrary::OP_NEXT_PAGE;
+            $op = LibraryStore::OP_NEXT_PAGE;
             $key = $request->paginationValue("after");
         } else if($request->hasPagination("previous")) {
             // previous line
-            $op = ILibrary::OP_PREV_LINE;
+            $op = LibraryStore::OP_PREV_LINE;
             $key = $request->paginationValue("previous");
         } else if($request->hasPagination("next")) {
             // next line
-            $op = ILibrary::OP_NEXT_LINE;
+            $op = LibraryStore::OP_NEXT_LINE;
             $key = $request->paginationValue("next");
         } else
             throw new BadRequestException("must specify filter or page");
@@ -415,7 +415,7 @@ class Albums implements RequestHandlerInterface {
 
     public function fetchRelationship(RequestInterface $request): ResponseInterface {
         $key = $request->id();
-        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $key);
+        $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $key);
         if(sizeof($albums) == 0)
             throw new ResourceNotFoundException("album", $key);
 
@@ -469,7 +469,7 @@ class Albums implements RequestHandlerInterface {
         // try to resolve the label by pubkey
         $id = $album->relationships()->get("label")->related()->first("label")->id();
         if (is_numeric($id) &&
-                sizeof($rec = $this->libraryDBO->search(ILibrary::LABEL_PUBKEY, 0, 1, $id))) {
+                sizeof($rec = $this->libraryDBO->search(LibraryStore::LABEL_PUBKEY, 0, 1, $id))) {
             $a["pubkey"] = $id;
             $label = null;
         } else {
@@ -477,7 +477,7 @@ class Albums implements RequestHandlerInterface {
             $lr = $request->requestBody()->included()->get("label", $id);
 
             // try to find by name
-            $rec = $this->libraryDBO->search(ILibrary::LABEL_NAME, 0, 1, $lr->attributes()->getRequired("name"));
+            $rec = $this->libraryDBO->search(LibraryStore::LABEL_NAME, 0, 1, $lr->attributes()->getRequired("name"));
             if(sizeof($rec)) {
                 $a["pubkey"] = $rec[0]["pubkey"];
                 $label = null;
@@ -516,7 +516,7 @@ class Albums implements RequestHandlerInterface {
         if(empty($key))
             throw new BadRequestException("must specify id");
 
-        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $key);
+        $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $key);
         if(sizeof($albums) == 0)
             throw new ResourceNotFoundException("album", $key);
 
@@ -579,11 +579,11 @@ class Albums implements RequestHandlerInterface {
             throw new UnauthorizedRequestException("Operation requires authentication");
 
         $pubkey = $request->requestBody()->data()->first("label")->id();
-        $labels = $this->libraryDBO->search(ILibrary::LABEL_PUBKEY, 0, 1, $pubkey);
+        $labels = $this->libraryDBO->search(LibraryStore::LABEL_PUBKEY, 0, 1, $pubkey);
         if(sizeof($labels) == 0)
             throw new ResourceNotFoundException("label", $pubkey);
 
-        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $request->id());
+        $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $request->id());
         if(sizeof($albums) == 0)
             throw new ResourceNotFoundException("album", $request->id());
 

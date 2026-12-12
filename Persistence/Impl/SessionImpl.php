@@ -22,9 +22,12 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
 
 use ZK\Controllers\Challenge;
+use ZK\Engine\RequestContext;
+use ZK\Engine\Session;
+use ZK\Persistence\UserAuth;
 
 class SessionImpl extends DBO implements Session {
     private const TOKEN_AUTH = "apikey";
@@ -38,7 +41,7 @@ class SessionImpl extends DBO implements Session {
     private $challenge;
 
     public function __construct(
-        protected IUserAuth $userDBO,
+        protected UserAuth $userDBO,
         protected Challenge $challenger,
         protected PDO $pdo,
         protected RequestContext $requestContext,

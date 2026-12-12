@@ -22,15 +22,17 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
 
 use GuzzleHttp\Client;
 use Psr\Log\LoggerInterface;
 
+use ZK\Persistence\ArtworkStore;
+
 /**
  * Artwork operations
  */
-class ArtworkImpl extends DBO implements IArtwork {
+class ArtworkImpl extends DBO implements ArtworkStore {
     const CACHE_DIR = 'img/.cache/';  // must be slash-terminated
 
     const FETCH_IMAGE_TIMEOUT = 5.0; // in seconds

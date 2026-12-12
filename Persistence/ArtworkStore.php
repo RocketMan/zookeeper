@@ -22,12 +22,12 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence;
 
 /**
  * Artwork operations
  */
-interface IArtwork {
+interface ArtworkStore {
     function getAlbumArt($tag, $newRef = false);
     function getArtistArt($artist, $newRef = false);
     /*

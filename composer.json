@@ -16,6 +16,7 @@
     },
     "autoload": {
 	"psr-4": {
+	    "ZK\\": "",
 	    "ZK\\API\\": "api/",
 	    "ZK\\Controllers\\": "controllers/",
 	    "ZK\\Engine\\": [ "engine/", "engine/impl/" ],

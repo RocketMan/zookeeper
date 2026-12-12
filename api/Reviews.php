@@ -25,10 +25,10 @@
 namespace ZK\API;
 
 use ZK\Engine\Engine;
-use ZK\Engine\IArtwork;
-use ZK\Engine\IDJ;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IReview;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\DJStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\ReviewStore;
 
 use Enm\JsonApi\Exception\BadRequestException;
 use Enm\JsonApi\Exception\JsonApiException;
@@ -71,10 +71,10 @@ class Reviews implements RequestHandlerInterface {
         protected ClientRequest $request,
         protected Albums $albums,
         protected Labels $labels,
-        protected IArtwork $imageDBO,
-        protected ILibrary $libraryDBO,
-        protected IDJ $djDBO,
-        protected IReview $reviewDBO,
+        protected ArtworkStore $imageDBO,
+        protected LibraryStore $libraryDBO,
+        protected DJStore $djDBO,
+        protected ReviewStore $reviewDBO,
     ) {}
 
     /*
@@ -123,7 +123,7 @@ class Reviews implements RequestHandlerInterface {
             if($wantsAlbum) {
                 // full text reviews album info is incomplete;
                 // fetch if the caller has requested it
-                $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $record["tag"]);
+                $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $record["tag"]);
                 $aflags = Albums::LINKS_LABEL;
                 if($flags & self::LINKS_ALBUM_TRACKS)
                     $aflags |= Albums::LINKS_TRACKS;
@@ -181,7 +181,7 @@ class Reviews implements RequestHandlerInterface {
 
         switch($request->relationship()) {
         case "album":
-            $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $reviews[0]['tag']);
+            $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $reviews[0]['tag']);
             if(sizeof($albums)) {
                 $aflags = Albums::LINKS_LABEL;
                 if($request->requestsField("album", "tracks"))
@@ -210,7 +210,7 @@ class Reviews implements RequestHandlerInterface {
     public function createResource(RequestInterface $request): ResponseInterface {
         $review = $request->requestBody()->data()->first("review");
         $tag = $review->relationships()->get("album")->related()->first("album")->id();
-        $album = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag);
+        $album = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
         if(sizeof($album) == 0)
             throw new ResourceNotFoundException("album", $tag);
 
@@ -220,7 +220,7 @@ class Reviews implements RequestHandlerInterface {
         $airname = $this->djDBO->getAirname($an);
         if(!$airname) {
             // airname does not exist; try to create it
-            $success = $this->djDBO->insertAirname(mb_substr($an, 0, IDJ::MAX_AIRNAME_LENGTH), $user);
+            $success = $this->djDBO->insertAirname(mb_substr($an, 0, DJStore::MAX_AIRNAME_LENGTH), $user);
             if(!$success)
                 throw new JsonApiException("Cannot create airname $an");
 
@@ -243,7 +243,7 @@ class Reviews implements RequestHandlerInterface {
     public function patchResource(RequestInterface $request): ResponseInterface {
         $review = $request->requestBody()->data()->first("review");
         $tag = $review->relationships()->get("album")->related()->first("album")->id();
-        $album = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag);
+        $album = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
         if(sizeof($album) == 0)
             throw new ResourceNotFoundException("album", $tag);
 
@@ -253,7 +253,7 @@ class Reviews implements RequestHandlerInterface {
         $airname = $this->djDBO->getAirname($an);
         if(!$airname) {
             // airname does not exist; try to create it
-            $success = $this->djDBO->insertAirname(mb_substr($an, 0, IDJ::MAX_AIRNAME_LENGTH), $user);
+            $success = $this->djDBO->insertAirname(mb_substr($an, 0, DJStore::MAX_AIRNAME_LENGTH), $user);
             if(!$success)
                 throw new JsonApiException("Cannot create airname $an");
 

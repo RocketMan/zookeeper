@@ -24,12 +24,12 @@
 
 namespace ZK\Controllers;
 
-use ZK\Engine\IChart;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\ChartStore;
 
 class ExportAdd implements Controller {
     public function __construct(
-        protected IChart $chartDBO,
+        protected ChartStore $chartDBO,
         protected RequestContext $requestContext,
     ) {}
 

@@ -22,12 +22,12 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence;
 
 /**
  * Chart operations
  */
-interface IChart {
+interface ChartStore {
     const CAT_NAME = 0;
     const CAT_CODE = 1;
     const CAT_FULL = 2;

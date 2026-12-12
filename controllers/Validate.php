@@ -24,12 +24,12 @@
 
 namespace ZK\Controllers;
 
-use ZK\Engine\IChart;
-use ZK\Engine\IDJ;
-use ZK\Engine\IPlaylist;
-use ZK\Engine\IUser;
-use ZK\Engine\PlaylistEntry;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\ChartStore;
+use ZK\Persistence\DJStore;
+use ZK\Persistence\PlaylistStore;
+use ZK\Persistence\UserStore;
+use ZK\Persistence\PlaylistEntry;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\RequestOptions;
@@ -87,9 +87,9 @@ class Validate implements Controller {
 
     public function __construct(
         protected RequestContext $requestContext,
-        protected IChart $chartDBO,
-        protected IPlaylist $playlistDBO,
-        protected IUser $userDBO,
+        protected ChartStore $chartDBO,
+        protected PlaylistStore $playlistDBO,
+        protected UserStore $userDBO,
     ) {}
 
     public function processRequest() {
@@ -352,7 +352,7 @@ class Validate implements Controller {
             $json = json_decode($page);
             $successd1 = $json->data->attributes->rebroadcast === true &&
                 $json->data->relationships->origin->data->id == $pid &&
-                preg_match(IPlaylist::DUPLICATE_REGEX, $json->data->attributes->name) &&
+                preg_match(PlaylistStore::DUPLICATE_REGEX, $json->data->attributes->name) &&
                 $json->data->attributes->airname == $airname &&
                 sizeof($json->data->relationships->events->data) == 3;
             $this->showSuccess($successd1, $response);

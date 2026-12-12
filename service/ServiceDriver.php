@@ -26,12 +26,12 @@ namespace ZK\Service;
 
 use ZK\Controllers\CommandTarget;
 use ZK\Controllers\Controller;
-use ZK\Engine\IArtwork;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IPlaylist;
 use ZK\Engine\Config;
 use ZK\Engine\RequestContext;
 use ZK\Engine\Zookeeper;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\PlaylistStore;
 
 use DI\ContainerBuilder;
 use DI\FactoryInterface;
@@ -123,8 +123,8 @@ class ServiceDriver extends CommandTarget implements Controller {
     protected $secret;
 
     public function __construct(
-        protected IArtwork $imageDBO,
-        protected ILibrary $libraryDBO,
+        protected ArtworkStore $imageDBO,
+        protected LibraryStore $libraryDBO,
         protected Config $config,
         protected LoggerInterface $logger,
         protected RequestContext $requestContext,
@@ -353,7 +353,7 @@ class ServiceDriver extends CommandTarget implements Controller {
                         $infoUrl = $image['info_url'];
                     } else {
                         // otherwise, query Discogs
-                        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $entry['track_tag']);
+                        $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $entry['track_tag']);
                         $iscoll = count($albums) ? $albums[0]["iscoll"] : false;
                         $result = $this->queryDiscogs($iscoll ? "Various" : $entry['track_artist'], $entry['track_album']);
 

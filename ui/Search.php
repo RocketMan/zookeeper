@@ -25,12 +25,12 @@
 namespace ZK\UI;
 
 use ZK\Engine\Config;
-use ZK\Engine\IArtwork;
-use ZK\Engine\IChart;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IPlaylist;
-use ZK\Engine\IReview;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\ChartStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\PlaylistStore;
+use ZK\Persistence\ReviewStore;
 
 use ZK\UI\UICommon as UI;
 
@@ -59,11 +59,11 @@ class Search extends MenuItem {
         protected Config $config,
         protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
-        protected ILibrary $libraryDBO,
-        protected IArtwork $imageDBO,
-        protected IChart $chartDBO,
-        protected IPlaylist $playlistDBO,
-        protected IReview $reviewDBO,
+        protected LibraryStore $libraryDBO,
+        protected ArtworkStore $imageDBO,
+        protected ChartStore $chartDBO,
+        protected PlaylistStore $playlistDBO,
+        protected ReviewStore $reviewDBO,
     ) {
         parent::__construct($requestContext, $templateFactory);
     }
@@ -80,7 +80,7 @@ class Search extends MenuItem {
     public function searchByAlbumKey($key = null) {
         $tag = $key ?? $this->searchText;
 
-        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag);
+        $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
 
         $this->setTemplate("album/view.html");
 
@@ -90,8 +90,8 @@ class Search extends MenuItem {
         }
 
         $this->addVar("album", $albums[0]);
-        $this->addVar("GENRES", ILibrary::GENRES);
-        $this->addVar("MEDIA", ILibrary::MEDIA);
+        $this->addVar("GENRES", LibraryStore::GENRES);
+        $this->addVar("MEDIA", LibraryStore::MEDIA);
         $this->addVar("DATE_FORMAT_FULL", $this->requestContext->getRequest()->isUsLocale() ? 'M d, Y' : 'd M Y');
         $this->addVar("DATE_FORMAT_SHORT", $this->requestContext->getRequest()->isUsLocale() ? 'M j' : 'j M');
 
@@ -156,7 +156,7 @@ class Search extends MenuItem {
         }, $hashtags, $index));
 
         // tracks
-        $tracks = $this->libraryDBO->search($albums[0]['iscoll'] ? ILibrary::COLL_KEY : ILibrary::TRACK_KEY, 0, 200, $tag);
+        $tracks = $this->libraryDBO->search($albums[0]['iscoll'] ? LibraryStore::COLL_KEY : LibraryStore::TRACK_KEY, 0, 200, $tag);
 
         $isAuth = $this->requestContext->getSession()->isAuth('u');
         $internalLinks = $this->config->get('internal_links');

@@ -22,20 +22,24 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
 
 use Psr\Log\LoggerInterface;
 
+use ZK\Engine\Config;
+use ZK\Engine\RequestContext;
+use ZK\Persistence\DJStore;
+use ZK\Persistence\UserStore;
 
 /**
  * User operations
  */
-class UserImpl extends UserAuthImpl implements IUser {
+class UserImpl extends UserAuthImpl implements UserStore {
     use AuditTrait;
 
     public function __construct(
         protected Config $config,
-        protected IDJ $djDBO,
+        protected DJStore $djDBO,
         protected LoggerInterface $logger,
         protected PDO $pdo,
         protected RequestContext $requestContext,

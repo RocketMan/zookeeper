@@ -26,11 +26,11 @@
 namespace ZK\UI;
 
 use ZK\Engine\Engine;
-use ZK\Engine\PlaylistEntry;
 use ZK\Engine\Config;
-use ZK\Engine\IChart;
-use ZK\Engine\ILibrary;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\ChartStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\PlaylistEntry;
 
 use ZK\UI\UICommon as UI;
 
@@ -72,8 +72,8 @@ class AddManager extends MenuItem {
         protected Config $config,
         protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
-        protected IChart $chartDBO,
-        protected ILibrary $libraryDBO,
+        protected ChartStore $chartDBO,
+        protected LibraryStore $libraryDBO,
     ) {
         parent::__construct($requestContext, $templateFactory);
     }
@@ -169,7 +169,7 @@ class AddManager extends MenuItem {
         echo "        <TABLE CELLPADDING=2 CELLSPACING=0 BORDER=0>\n";
     
         // Artist and Album names
-        $albumrec = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $_REQUEST["tag"]);
+        $albumrec = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $_REQUEST["tag"]);
         if(sizeof($albumrec) > 0) {
             echo "          <TR><TD ALIGN=RIGHT>Artist:</TD><TH>" . htmlentities($albumrec[0]["artist"]) . "&nbsp;&nbsp;</TH></TR>\n";
             echo "          <TR><TD ALIGN=RIGHT>Album:</TD><TH>" . htmlentities($albumrec[0]["album"]) . "&nbsp;&nbsp;</TH></TR>\n";
@@ -262,7 +262,7 @@ class AddManager extends MenuItem {
         if($validate) {
             if($tag && $temp == $tag) {
                 // Lookup tag
-                $albumrec = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag);
+                $albumrec = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
                 if(sizeof($albumrec) != 0) {
                     return true;
                 }
@@ -733,7 +733,7 @@ class AddManager extends MenuItem {
     
     private function aFileActivityGetReport(&$records, &$albums) {
         while($row = $records->fetch()) {
-            $userName = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $row["dj"]);
+            $userName = $this->libraryDBO->search(LibraryStore::PASSWD_NAME, 0, 1, $row["dj"]);
             if(sizeof($userName) && $userName[0]["realname"])
                 $row["name"] = $userName[0]["realname"];
             else

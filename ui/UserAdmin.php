@@ -24,11 +24,10 @@
 
 namespace ZK\UI;
 
-use ZK\Engine\Engine;
-use ZK\Engine\IChart;
-use ZK\Engine\IDJ;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IUser;
+use ZK\Persistence\ChartStore;
+use ZK\Persistence\DJStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\UserStore;
 use ZK\Engine\RequestContext;
 
 use ZK\UI\UICommon as UI;
@@ -47,10 +46,10 @@ class UserAdmin extends MenuItem {
         protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected ChangePass $changePass,
-        protected IChart $chartDBO,
-        protected IDJ $djDBO,
-        protected IUser $userDBO,
-        protected ILibrary $libraryDBO,
+        protected ChartStore $chartDBO,
+        protected DJStore $djDBO,
+        protected UserStore $userDBO,
+        protected LibraryStore $libraryDBO,
     ) {
         parent::__construct($requestContext, $templateFactory);
     }
@@ -130,7 +129,7 @@ class UserAdmin extends MenuItem {
     <h3 class='no-margin'>Update airname '<?php echo $airnames[0]['airname'];?>'</h3>
     <TABLE CELLPADDING=2 BORDER=0>
       <TR><TD ALIGN=RIGHT>Airname:</TD>
-        <TD><INPUT id='name' TYPE=TEXT NAME=name required VALUE="<?php echo $name?$name:$airnames[0]['airname'];?>" CLASS=input MAXLENGTH=<?php echo IDJ::MAX_AIRNAME_LENGTH . ($name?" data-focus":"");?> SIZE=40></TD></TR>
+        <TD><INPUT id='name' TYPE=TEXT NAME=name required VALUE="<?php echo $name?$name:$airnames[0]['airname'];?>" CLASS=input MAXLENGTH=<?php echo DJStore::MAX_AIRNAME_LENGTH . ($name?" data-focus":"");?> SIZE=40></TD></TR>
       <TR><TD ALIGN=RIGHT>URL:</TD>
         <TD><INPUT TYPE=TEXT NAME=url VALUE="<?php echo $url?$url:$airnames[0]['url'];?>" CLASS=input SIZE=40 MAXLENGTH=80<?php echo $name?"":" data-focus"; ?>></TD></TR>
       <TR><TD ALIGN=RIGHT>e-mail:</TD>
@@ -224,7 +223,7 @@ class UserAdmin extends MenuItem {
 
         if($seq == "editUser" && $this->requestContext->getRequest()->getMethod() == 'POST') {
             // Commit the changes
-            $user = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $uid);
+            $user = $this->libraryDBO->search(LibraryStore::PASSWD_NAME, 0, 1, $uid);
             if(sizeof($user)) {
                 if($this->userDBO->updateUser($uid, $auPass, $auName, $auGroups, $auExpire))
                     echo "<B><FONT CLASS=\"subhead2\">$uid successfully updated</FONT></B>\n";
@@ -287,7 +286,7 @@ class UserAdmin extends MenuItem {
     <?php
             return;
         } else if($seq == "selUser") {
-            $user = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $uid);
+            $user = $this->libraryDBO->search(LibraryStore::PASSWD_NAME, 0, 1, $uid);
             if(sizeof($user)) {
                 // Emit edit user form
     ?>

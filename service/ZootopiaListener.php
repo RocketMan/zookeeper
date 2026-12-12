@@ -24,8 +24,8 @@
 
 namespace ZK\Service;
 
-use ZK\Engine\IPlaylist;
-use ZK\Engine\PlaylistEntry;
+use ZK\Persistence\PlaylistEntry;
+use ZK\Persistence\PlaylistStore;
 use ZK\Engine\Zookeeper;
 
 use Clue\React\Mq\Queue;
@@ -273,7 +273,7 @@ class ZootopiaListener implements Service {
 
                 $tz = $this->config["tz"];
                 if(!empty($event["show_end"])) {
-                    $end = \DateTime::createFromFormat(IPlaylist::TIME_FORMAT_SQL,
+                    $end = \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT_SQL,
                             $event["show_end"], $tz ? new \DateTimeZone($tz) : null);
                     if($tz)
                         $end->setTimezone(new \DateTimeZone(date_default_timezone_get()));
@@ -281,7 +281,7 @@ class ZootopiaListener implements Service {
                     $showLen = $end->getTimestamp() - $now->getTimestamp();
                 }
 
-                if(empty($event["show_end"]) || $showLen > IPlaylist::MAX_SHOW_LEN * 60 || $showLen < 0) {
+                if(empty($event["show_end"]) || $showLen > PlaylistStore::MAX_SHOW_LEN * 60 || $showLen < 0) {
                     // generate synthetic show end time
                     $end = clone $now;
                     $end->modify("+" . self::SYNTHETIC_LENGTH . " minutes");
@@ -292,7 +292,7 @@ class ZootopiaListener implements Service {
                     $showLen = $end->getTimestamp() - $now->getTimestamp();
                 }
 
-                if($showLen < IPlaylist::MIN_SHOW_LEN * 60)
+                if($showLen < PlaylistStore::MIN_SHOW_LEN * 60)
                     return self::reject("show too short");
 
                 $time .= "-" . $end->format("Hi");
@@ -308,11 +308,11 @@ class ZootopiaListener implements Service {
                         $attrs = $json->data->attributes;
 
                         $lastOn = explode('-', $attrs->time);
-                        $start = \DateTime::createFromFormat(IPlaylist::TIME_FORMAT,
+                        $start = \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT,
                                 $attrs->date . " " . $lastOn[0]);
                         $showLen = $end->getTimestamp() - $start->getTimestamp();
                         if($lastOn[1] == explode('-', $time)[0] &&
-                                $showLen <= IPlaylist::MAX_SHOW_LEN * 60) {
+                                $showLen <= PlaylistStore::MAX_SHOW_LEN * 60) {
                             // extend existing show
                             $time = $lastOn[0] . '-' . $end->format("Hi");
 
@@ -384,12 +384,12 @@ class ZootopiaListener implements Service {
                 if($min)
                     $now->modify("-$min minutes");
                 $time = explode('-', $zootopia->attributes->time);
-                $start = \DateTime::createFromFormat(IPlaylist::TIME_FORMAT,
+                $start = \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT,
                             $zootopia->attributes->date . " " . $time[0]);
                 $showLen = $now->getTimestamp() - $start->getTimestamp();
                 // delete if new end time is at or before the start time, or
                 // if the resulting truncated show is less than the minimum
-                $delete = $showLen < IPlaylist::MIN_SHOW_LEN * 60;
+                $delete = $showLen < PlaylistStore::MIN_SHOW_LEN * 60;
                 $id = $zootopia->id;
                 if($delete) {
                     return $this->zk->delete("api/v1/playlist/$id")->then(function() {

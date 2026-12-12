@@ -24,9 +24,9 @@
 
 namespace ZK\UI;
 
-use ZK\Engine\PlaylistEntry;
-use ZK\Engine\PlaylistObserver;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\PlaylistEntry;
+use ZK\Persistence\PlaylistObserver;
 
 class PlaylistBuilder extends PlaylistObserver {
     private const PARAMS = [ "action", "editMode", "authUser" ];

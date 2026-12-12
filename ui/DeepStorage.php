@@ -24,10 +24,9 @@
 
 namespace ZK\UI;
 
-use ZK\Engine\Engine;
-use ZK\Engine\IEditor;
-use ZK\Engine\ILibrary;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\EditorStore;
+use ZK\Persistence\LibraryStore;
 
 use ZK\UI\UICommon as UI;
 
@@ -35,8 +34,8 @@ class DeepStorage extends MenuItem {
     public function __construct(
         protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
-        protected IEditor $editorDBO,
-        protected ILibrary $libraryDBO,
+        protected EditorStore $editorDBO,
+        protected LibraryStore $libraryDBO,
     ) {
         parent::__construct($requestContext, $templateFactory);
     }
@@ -63,7 +62,7 @@ class DeepStorage extends MenuItem {
                     $line = explode("\t", fgets($fd, 1024));
                     if (count($line) >= $column) {
                         $tag = $line[$column];
-                        $album = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag);
+                        $album = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
                         if (sizeof($album)) {
                             if ($test) {
                                 $albums[] = $album[0];
@@ -74,7 +73,7 @@ class DeepStorage extends MenuItem {
                                // Change status to "Deep Storage" (G) and set box number
                                $this->editorDBO->setLocation(
                                    $tag,
-                                   ILibrary::LOCATION_STORAGE,
+                                   LibraryStore::LOCATION_STORAGE,
                                    $bin
                                );
                             }

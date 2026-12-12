@@ -30,10 +30,10 @@ use ZK\Controllers\Controller;
 use ZK\Controllers\SSOCommon;
 use ZK\Controllers\Turnstile;
 use ZK\Engine\Config;
-use ZK\Engine\IUser;
 use ZK\Engine\RequestContext;
 use ZK\Engine\TemplateFactory;
 use ZK\Engine\Zookeeper;
+use ZK\Persistence\UserStore;
 
 use ZK\UI\UICommon as UI;
 
@@ -71,7 +71,7 @@ class UIController implements Controller {
         protected Turnstile $turnstile,
         protected Editor $editor,
         protected Config $config,
-        protected IUser $userDBO,
+        protected UserStore $userDBO,
     ) {}
 
     /**

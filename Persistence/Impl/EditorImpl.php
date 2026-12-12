@@ -22,21 +22,27 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
 
 use Psr\Log\LoggerInterface;
 
+use ZK\Engine\Config;
+use ZK\Engine\RequestContext;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\EditorStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\PlaylistEntry;
 
 /**
  * Library Editor operations
  */
-class EditorImpl extends DBO implements IEditor {
+class EditorImpl extends DBO implements EditorStore {
     use AuditTrait;
 
     public function __construct(
         protected Config $config,
-        protected IArtwork $imageDBO,
-        protected ILibrary $libraryDBO,
+        protected ArtworkStore $imageDBO,
+        protected LibraryStore $libraryDBO,
         protected LoggerInterface $logger,
         protected PDO $pdo,
         protected PDOFactory $pdoFactory,
@@ -71,11 +77,11 @@ class EditorImpl extends DBO implements IEditor {
     
     public function insertUpdateAlbum(&$album, $tracks, $label) {
         switch($album["location"]) {
-        case ILibrary::LOCATION_STORAGE:
+        case LibraryStore::LOCATION_STORAGE:
             break;
-        case ILibrary::LOCATION_IN_REVIEW:
-            $oa = $album['tag'] ? $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $album['tag']) : [];
-            $album['bin'] = count($oa) && $oa[0]['location'] == ILibrary::LOCATION_IN_REVIEW ? $oa[0]['bin'] : $this->requestContext->getSession()->getUser();
+        case LibraryStore::LOCATION_IN_REVIEW:
+            $oa = $album['tag'] ? $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $album['tag']) : [];
+            $album['bin'] = count($oa) && $oa[0]['location'] == LibraryStore::LOCATION_IN_REVIEW ? $oa[0]['bin'] : $this->requestContext->getSession()->getUser();
             break;
         default:
             $album['bin'] = '';

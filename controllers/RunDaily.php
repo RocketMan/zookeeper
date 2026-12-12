@@ -25,10 +25,10 @@
 namespace ZK\Controllers;
 
 use ZK\Engine\Config;
-use ZK\Engine\IArtwork;
-use ZK\Engine\IChart;
-use ZK\Engine\IPlaylist;
-use ZK\Engine\IUser;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\ChartStore;
+use ZK\Persistence\PlaylistStore;
+use ZK\Persistence\UserStore;
 use ZK\Engine\RequestContext;
 
 use ZK\UI\UICommon as UI;
@@ -40,10 +40,10 @@ class RunDaily implements Controller {
 
     public function __construct(
         protected Config $config,
-        protected IArtwork $imageDBO,
-        protected IChart $chartDBO,
-        protected IPlaylist $playlistDBO,
-        protected IUser $userDBO,
+        protected ArtworkStore $imageDBO,
+        protected ChartStore $chartDBO,
+        protected PlaylistStore $playlistDBO,
+        protected UserStore $userDBO,
         protected RequestContext $requestContext,
     ) {
         $this->response = $requestContext->getResponse();

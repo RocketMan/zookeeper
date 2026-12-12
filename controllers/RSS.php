@@ -25,12 +25,12 @@
 namespace ZK\Controllers;
 
 use ZK\Engine\Engine;
-use ZK\Engine\IArtwork;
-use ZK\Engine\IChart;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IReview;
-use ZK\Engine\PlaylistEntry;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\ChartStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\ReviewStore;
+use ZK\Persistence\PlaylistEntry;
 
 class RSS extends CommandTarget implements Controller {
     private static $actions = [
@@ -45,9 +45,9 @@ class RSS extends CommandTarget implements Controller {
     public function __construct(
         protected TemplateFactoryXML $templateFactory,
         protected RequestContext $requestContext,
-        protected IArtwork $imageDBO,
-        protected IChart $chartDBO,
-        protected IReview $reviewDBO,
+        protected ArtworkStore $imageDBO,
+        protected ChartStore $chartDBO,
+        protected ReviewStore $reviewDBO,
     ) {}
 
     public function processRequest() {
@@ -92,7 +92,7 @@ class RSS extends CommandTarget implements Controller {
 
         $this->params['limit'] = $top;
         $this->params['dateSpec'] = $this->requestContext->getRequest()->isUsLocale() ? 'l, F j, Y' : 'l, j F Y';
-        $this->params['MEDIA'] = ILibrary::MEDIA;
+        $this->params['MEDIA'] = LibraryStore::MEDIA;
         $this->params['entry'] = new PlaylistEntry();
         $weeks = $this->chartDBO->getChartDates($weeks)->asArray();
         $charts = array_map(function($week) use ($top) {
@@ -108,7 +108,7 @@ class RSS extends CommandTarget implements Controller {
     public function recentReviews() {
         $dateSpec = $this->requestContext->getRequest()->isUsLocale() ? 'F j, Y' : 'j F Y';
         $this->params['dateSpec'] = $dateSpec;
-        $this->params['GENRES'] = ILibrary::GENRES;
+        $this->params['GENRES'] = LibraryStore::GENRES;
         $this->params['feeds'][] = 'reviews';
 
         $limit = $this->requestContext->getRequest()->getRequestParam('limit', 50);
@@ -129,7 +129,7 @@ class RSS extends CommandTarget implements Controller {
             }
         }
 
-        $this->params['GENRES'] = ILibrary::GENRES;
+        $this->params['GENRES'] = LibraryStore::GENRES;
         $this->params['reviews'] = $results;
     }
     
@@ -158,7 +158,7 @@ class RSS extends CommandTarget implements Controller {
         $weeks = $this->requestContext->getRequest()->getRequestParam('weeks', 4);
 
         $this->params['dateSpec'] = $this->requestContext->getRequest()->isUsLocale() ? 'l, F j, Y' : 'l, j F Y';
-        $this->params['MEDIA'] = ILibrary::MEDIA;
+        $this->params['MEDIA'] = LibraryStore::MEDIA;
         $weeks = $this->chartDBO->getAddDates($weeks)->asArray();
         $cats = $this->chartDBO->getCategories();
         $adds = array_map(function($week) use ($cats) {

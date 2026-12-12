@@ -26,16 +26,16 @@ namespace ZK\UI;
 
 use ZK\Engine\Formatter;
 use ZK\Engine\Config;
-use ZK\Engine\IDJ;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IPlaylist;
-use ZK\Engine\IReview;
-use ZK\Engine\IUser;
-use ZK\Engine\PlaylistEntry;
-use ZK\Engine\PlaylistEntryFactory;
-use ZK\Engine\PlaylistObserver;
 use ZK\Engine\ServiceConnector;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\DJStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\PlaylistStore;
+use ZK\Persistence\ReviewStore;
+use ZK\Persistence\UserStore;
+use ZK\Persistence\PlaylistEntry;
+use ZK\Persistence\PlaylistEntryFactory;
+use ZK\Persistence\PlaylistObserver;
 
 use ZK\UI\UICommon as UI;
 
@@ -55,9 +55,9 @@ class Playlists extends MenuItem {
         protected PlaylistEntryFactory $playlistEntryFactory,
         protected ServiceConnector $service,
         protected Home $home,
-        protected IDJ $djDBO,
-        protected IPlaylist $playlistDBO,
-        protected ILibrary $libraryDBO,
+        protected DJStore $djDBO,
+        protected PlaylistStore $playlistDBO,
+        protected LibraryStore $libraryDBO,
     ) {
         parent::__construct($requestContext, $templateFactory);
     }
@@ -92,8 +92,8 @@ class Playlists extends MenuItem {
         $fromTimeN = $this->normalizeTime($fromTime);
         $toTimeN = $this->normalizeTime($toTime);
 
-        $start = \DateTime::createFromFormat(IPlaylist::TIME_FORMAT, "2019-01-01 " . $fromTimeN);
-        $end =  \DateTime::createFromFormat(IPlaylist::TIME_FORMAT, "2019-01-01 " . $toTimeN);
+        $start = \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT, "2019-01-01 " . $fromTimeN);
+        $end =  \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT, "2019-01-01 " . $toTimeN);
 
         $validRange = false;
         if ($start && $end) {
@@ -101,7 +101,7 @@ class Playlists extends MenuItem {
             if($end < $start)
                 $end->modify('+1 day');
             $minutes = ($end->getTimestamp() - $start->getTimestamp()) / 60;
-            $validRange = ($minutes > IPlaylist::MIN_SHOW_LEN) && ($minutes < IPlaylist::MAX_SHOW_LEN);
+            $validRange = ($minutes > PlaylistStore::MIN_SHOW_LEN) && ($minutes < PlaylistStore::MAX_SHOW_LEN);
         }
 
         if ($validRange)
@@ -132,7 +132,7 @@ class Playlists extends MenuItem {
         if(count($timeAr) != 2)
             return;
 
-        $showStart = \DateTime::createFromFormat(IPlaylist::TIME_FORMAT,
+        $showStart = \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT,
             $playlist['showdate'] . " " . $timeAr[0]);
         $now = new \DateTime();
 
@@ -194,9 +194,9 @@ class Playlists extends MenuItem {
         $this->setTemplate("list/mylists.html");
         $this->addVar('airnames', $this->getDJAirNames());
         $this->addVar('duplicate', $this->requestContext->getRequest()->getPostParam("duplicate") ? $this->requestContext->getRequest()->getPostParam("playlist") : false);
-        $this->addVar('DUPLICATE_SUFFIX', IPlaylist::DUPLICATE_SUFFIX);
-        $this->addVar('MAX_DESCRIPTION_LENGTH', IPlaylist::MAX_DESCRIPTION_LENGTH);
-        $this->addVar('MAX_AIRNAME_LENGTH', IDJ::MAX_AIRNAME_LENGTH);
+        $this->addVar('DUPLICATE_SUFFIX', PlaylistStore::DUPLICATE_SUFFIX);
+        $this->addVar('MAX_DESCRIPTION_LENGTH', PlaylistStore::MAX_DESCRIPTION_LENGTH);
+        $this->addVar('MAX_AIRNAME_LENGTH', DJStore::MAX_AIRNAME_LENGTH);
     }
 
     private function getDJAirNames() {
@@ -232,8 +232,8 @@ class Playlists extends MenuItem {
 
         if($editMode) {
             $this->addVar('airnames', $this->getDJAirNames());
-            $this->addVar('MAX_DESCRIPTION_LENGTH', IPlaylist::MAX_DESCRIPTION_LENGTH);
-            $this->addVar('MAX_AIRNAME_LENGTH', IDJ::MAX_AIRNAME_LENGTH);
+            $this->addVar('MAX_DESCRIPTION_LENGTH', PlaylistStore::MAX_DESCRIPTION_LENGTH);
+            $this->addVar('MAX_AIRNAME_LENGTH', DJStore::MAX_AIRNAME_LENGTH);
         }
     }
 
@@ -329,7 +329,7 @@ class Playlists extends MenuItem {
             if(!$this->break) {
                 $entry = (new PlaylistEntry())->setSetSeparator();
                 if($spinTime)
-                    $entry->setCreated($spinTime->format(IPlaylist::TIME_FORMAT_SQL));
+                    $entry->setCreated($spinTime->format(PlaylistStore::TIME_FORMAT_SQL));
                 $status = '';
                 $this->playlistDBO->insertTrackEntry($playlistId, $entry, $status);
                 $this->break = true;
@@ -338,10 +338,10 @@ class Playlists extends MenuItem {
         }
 
         if(!$tag && $track && $artist && $album) {
-            $tracks = $this->libraryDBO->search(ILibrary::TRACK_NAME, 0, 200, $track);
+            $tracks = $this->libraryDBO->search(LibraryStore::TRACK_NAME, 0, 200, $track);
             foreach($tracks as $t) {
                 if(mb_strtolower(PlaylistEntry::swapNames($t['artist'])) == mb_strtolower(PlaylistEntry::swapNames($artist)) &&
-                        // ILibrary::TRACK_NAME encodes compilation album title as '[coll]: title'
+                        // LibraryStore::TRACK_NAME encodes compilation album title as '[coll]: title'
                         mb_strtolower(mb_substr($t['album'], $t['iscoll'] ? 8 : 0, 8)) == mb_strtolower(mb_substr($album, 0, 8))) {
                     $tag = $t['tag'];
                     break;
@@ -371,8 +371,8 @@ class Playlists extends MenuItem {
             $this->addVar('format', $format);
             $this->addVar('delimiter', $delimiter);
             $this->addVar('enclosure', $enclosure);
-            $this->addVar('MAX_DESCRIPTION_LENGTH', IPlaylist::MAX_DESCRIPTION_LENGTH);
-            $this->addVar('MAX_AIRNAME_LENGTH', IDJ::MAX_AIRNAME_LENGTH);
+            $this->addVar('MAX_DESCRIPTION_LENGTH', PlaylistStore::MAX_DESCRIPTION_LENGTH);
+            $this->addVar('MAX_AIRNAME_LENGTH', DJStore::MAX_AIRNAME_LENGTH);
             $this->setTemplate("list/import.html");
             return;
         }
@@ -383,7 +383,7 @@ class Playlists extends MenuItem {
         $userfile = $this->requestContext->getRequest()->getUploadedFile('userfile');
 
         if($format == "csv") {
-            $description = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("description")), 0, IPlaylist::MAX_DESCRIPTION_LENGTH);
+            $description = mb_substr(trim($this->requestContext->getRequest()->getRequestParam("description")), 0, PlaylistStore::MAX_DESCRIPTION_LENGTH);
 
             $date = $this->requestContext->getRequest()->getRequestParam("date");
             if(!$date)
@@ -395,7 +395,7 @@ class Playlists extends MenuItem {
             $time = $this->composeTime($fromtime, $totime);
 
             if(!$time) {
-                $response['message'] = "Invalid time range (min " . IPlaylist::MIN_SHOW_LEN . " minutes, max " . (IPlaylist::MAX_SHOW_LEN / 60) . " hours)";
+                $response['message'] = "Invalid time range (min " . PlaylistStore::MIN_SHOW_LEN . " minutes, max " . (PlaylistStore::MAX_SHOW_LEN / 60) . " hours)";
             }
 
             // lookup the airname
@@ -405,7 +405,7 @@ class Playlists extends MenuItem {
                 $aid = $this->djDBO->getAirname($airname, $this->requestContext->getSession()->getUser());
                 if(!$aid) {
                     // airname does not exist; try to create it
-                    $success = $this->djDBO->insertAirname(mb_substr($airname, 0, IDJ::MAX_AIRNAME_LENGTH), $this->requestContext->getSession()->getUser());
+                    $success = $this->djDBO->insertAirname(mb_substr($airname, 0, DJStore::MAX_AIRNAME_LENGTH), $this->requestContext->getSession()->getUser());
                     if($success > 0) {
                         // success!
                         $aid = $this->djDBO->lastInsertId();
@@ -458,7 +458,7 @@ class Playlists extends MenuItem {
                     $airname = $this->djDBO->getAirname($attrs->airname, $this->requestContext->getSession()->getUser());
                     if(!$airname) {
                         // airname does not exist; try to create it
-                        $success = $this->djDBO->insertAirname(mb_substr($attrs->airname, 0, IDJ::MAX_AIRNAME_LENGTH), $this->requestContext->getSession()->getUser());
+                        $success = $this->djDBO->insertAirname(mb_substr($attrs->airname, 0, DJStore::MAX_AIRNAME_LENGTH), $this->requestContext->getSession()->getUser());
                         if($success > 0) {
                             // success!
                             $airname = $this->djDBO->lastInsertId();
@@ -481,7 +481,7 @@ class Playlists extends MenuItem {
 
                 // create the playlist
                 if($valid) {
-                    $this->playlistDBO->insertPlaylist($this->requestContext->getSession()->getUser(), $attrs->date, $attrs->time, mb_substr($attrs->name, 0, IPlaylist::MAX_DESCRIPTION_LENGTH), $airname);
+                    $this->playlistDBO->insertPlaylist($this->requestContext->getSession()->getUser(), $attrs->date, $attrs->time, mb_substr($attrs->name, 0, PlaylistStore::MAX_DESCRIPTION_LENGTH), $airname);
                     $playlist = $this->playlistDBO->lastInsertId();
 
                     // insert the tracks
@@ -496,7 +496,7 @@ class Playlists extends MenuItem {
                             try {
                                 $stamp = PlaylistEntry::scrubTimestamp(
                                             new \DateTime($created), $window);
-                                $entry->setCreated($stamp?$stamp->format(IPlaylist::TIME_FORMAT_SQL):null);
+                                $entry->setCreated($stamp?$stamp->format(PlaylistStore::TIME_FORMAT_SQL):null);
                             } catch(\Exception $e) {
                                 $entry->setCreated(null);
                             }
@@ -565,7 +565,7 @@ class Playlists extends MenuItem {
                     // artist track album tag label
                     if($line[3]) {
                         // Lookup tag
-                        $albumrec = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $line[3]);
+                        $albumrec = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $line[3]);
                         if(sizeof($albumrec) == 0) {
                             // invalid tag
                             $line[3] = "";
@@ -699,7 +699,7 @@ class Playlists extends MenuItem {
     
             $topPlays = $this->playlistDBO->getTopPlays($viewuser, $weeks * 7, $limit);
             $pos = 0;
-            $recentReviews = $this->libraryDBO->searchPos(ILibrary::ALBUM_AIRNAME, $pos, $count, $viewuser, "Date-");
+            $recentReviews = $this->libraryDBO->searchPos(LibraryStore::ALBUM_AIRNAME, $pos, $count, $viewuser, "Date-");
 
             $this->addVar('topPlays', $topPlays);
             $this->addVar('recentReviews', $recentReviews);

@@ -25,14 +25,14 @@
 namespace ZK\Controllers;
 
 use ZK\Engine\Config;
-use ZK\Engine\IArtwork;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IPlaylist;
-use ZK\Engine\PlaylistEntry;
-use ZK\Engine\PlaylistObserver;
 use ZK\Engine\RequestContext;
 use ZK\Engine\ServiceConnector;
 use ZK\Engine\Zookeeper;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\PlaylistStore;
+use ZK\Persistence\PlaylistEntry;
+use ZK\Persistence\PlaylistObserver;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\RequestOptions;
@@ -46,9 +46,9 @@ class ArtworkControl implements Controller {
 
     public function __construct(
         protected Config $config,
-        protected IArtwork $imageDBO,
-        protected ILibrary $libraryDBO,
-        protected IPlaylist $playlistDBO,
+        protected ArtworkStore $imageDBO,
+        protected LibraryStore $libraryDBO,
+        protected PlaylistStore $playlistDBO,
         protected RequestContext $requestContext,
         protected ServiceConnector $service,
     ) {}
@@ -77,7 +77,7 @@ class ArtworkControl implements Controller {
     public function reloadAlbum($tag, $master, $skip) {
         $this->setupDiscogs();
 
-        $albums = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag);
+        $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
         if(!count($albums)) {
             echo "reloadAlbum($tag): tag not found\n";
             return;

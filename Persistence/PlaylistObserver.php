@@ -22,7 +22,7 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence;
 
 /**
  * PlaylistObserver

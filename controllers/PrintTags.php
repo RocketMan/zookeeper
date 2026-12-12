@@ -24,8 +24,8 @@
 
 namespace ZK\Controllers;
 
-use ZK\Engine\ILibrary;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\LibraryStore;
 
 define("_SYSTEM_TTFONTS", dirname(__DIR__)."/fonts/");
 
@@ -62,7 +62,7 @@ class PrintTags implements Controller {
     protected $albums = [];
 
     public function __construct(
-        protected ILibrary $libraryDBO,
+        protected LibraryStore $libraryDBO,
         protected RequestContext $requestContext,
     ) {}
 
@@ -72,7 +72,7 @@ class PrintTags implements Controller {
             if(!$tag)
                 continue;
 
-            $result = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag);
+            $result = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
             if(count($result) == 0)
                 continue;
 
@@ -82,7 +82,7 @@ class PrintTags implements Controller {
                 $artist = mb_substr($artist, 0, 30);
 
             $title = $album["album"];
-            $cat = explode(" - ", ILibrary::GENRES[$album["category"]]);
+            $cat = explode(" - ", LibraryStore::GENRES[$album["category"]]);
             $category = "(" . $cat[0] . ")";
             $maxAlbumLen = 32 - mb_strlen($category);
             if(mb_strlen($title) > $maxAlbumLen + 3)

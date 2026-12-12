@@ -22,7 +22,7 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence;
 
 /**
  * PlaylistEntry
@@ -111,7 +111,7 @@ class PlaylistEntry {
      * scrub user-supplied timestamp
      *
      * @param timestamp target
-     * @param window DateTime array from IPlaylist::getTimestampWindow
+     * @param window DateTime array from PlaylistStore::getTimestampWindow
      * @return scrubbed timestamp or null if not in show window
      */
     public static function scrubTimestamp(\DateTime $timestamp, array $window) {
@@ -184,10 +184,10 @@ class PlaylistEntry {
      *    one of the PlaylistEntry::TYPE_* constants
      */
     public function getType() {
-        if(substr($this->entry['artist'], 0, strlen(IPlaylist::SPECIAL_TRACK)) === IPlaylist::SPECIAL_TRACK) {
-            if(strpos($this->entry['artist'], IPlaylist::COMMENT_FLAG) > 0)
+        if(substr($this->entry['artist'], 0, strlen(PlaylistStore::SPECIAL_TRACK)) === PlaylistStore::SPECIAL_TRACK) {
+            if(strpos($this->entry['artist'], PlaylistStore::COMMENT_FLAG) > 0)
                 $type = self::TYPE_COMMENT;
-            else if(strpos($this->entry['artist'], IPlaylist::LOG_FLAG) > 0)
+            else if(strpos($this->entry['artist'], PlaylistStore::LOG_FLAG) > 0)
                 $type = self::TYPE_LOG_EVENT;
             else
                 $type = self::TYPE_SET_SEPARATOR;
@@ -228,7 +228,7 @@ class PlaylistEntry {
      *   $comment - comment text
      */
     public function setComment($comment) {
-        $this->entry['artist'] = IPlaylist::SPECIAL_TRACK . IPlaylist::COMMENT_FLAG;
+        $this->entry['artist'] = PlaylistStore::SPECIAL_TRACK . PlaylistStore::COMMENT_FLAG;
         if(mb_strlen($comment) < 80) {
             $this->entry['track'] = $comment;
             $this->entry['album'] = $this->entry['label'] = '';
@@ -274,7 +274,7 @@ class PlaylistEntry {
      *    $code - event code
      */
     public function setLogEvent($type, $code) {
-        $this->entry['artist'] = IPlaylist::SPECIAL_TRACK . IPlaylist::LOG_FLAG;
+        $this->entry['artist'] = PlaylistStore::SPECIAL_TRACK . PlaylistStore::LOG_FLAG;
         $this->entry['album'] = $type;
         $this->entry['track'] = $code;
         return $this;
@@ -284,7 +284,7 @@ class PlaylistEntry {
      * set an set separator into this entry
      */
     public function setSetSeparator() {
-        $this->entry['artist'] = IPlaylist::SPECIAL_TRACK;
+        $this->entry['artist'] = PlaylistStore::SPECIAL_TRACK;
         return $this;
     }
 

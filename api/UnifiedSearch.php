@@ -24,9 +24,9 @@
 
 namespace ZK\API;
 
-use ZK\Engine\IArtwork;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IReview;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\ReviewStore;
 
 use Enm\JsonApi\Exception\BadRequestException;
 use Enm\JsonApi\Model\Document\Document;
@@ -57,9 +57,9 @@ class UnifiedSearch implements RequestHandlerInterface {
         protected Labels $labels,
         protected Playlists $playlists,
         protected Reviews $reviews,
-        protected ILibrary $libraryDBO,
-        protected IArtwork $imageDBO,
-        protected IReview $reviewDBO,
+        protected LibraryStore $libraryDBO,
+        protected ArtworkStore $imageDBO,
+        protected ReviewStore $reviewDBO,
     ) {}
 
     // unused stub to hide OffsetPaginationTrait::fromArray

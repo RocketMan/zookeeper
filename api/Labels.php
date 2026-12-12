@@ -24,10 +24,10 @@
 
 namespace ZK\API;
 
-use ZK\Engine\IArtwork;
-use ZK\Engine\IEditor;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IReview;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\EditorStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\ReviewStore;
 
 use Enm\JsonApi\Exception\BadRequestException;
 use Enm\JsonApi\Exception\JsonApiException;
@@ -58,16 +58,16 @@ class Labels implements RequestHandlerInterface {
                      "email" ];
 
     private static $paginateOps = [
-        "name" => [ ILibrary::LABEL_NAME, null ],
+        "name" => [ LibraryStore::LABEL_NAME, null ],
         "match(name)" => [ -1, "labels" ],
     ];
 
     public function __construct(
         protected ClientRequest $request,
-        protected ILibrary $libraryDBO,
-        protected IArtwork $imageDBO,
-        protected IEditor $editorDBO,
-        protected IReview $reviewDBO,
+        protected LibraryStore $libraryDBO,
+        protected ArtworkStore $imageDBO,
+        protected EditorStore $editorDBO,
+        protected ReviewStore $reviewDBO,
     ) {}
 
     public function fromRecord($rec) {
@@ -108,7 +108,7 @@ class Labels implements RequestHandlerInterface {
 
     public function fetchResource(RequestInterface $request): ResponseInterface {
         $key = $request->id();
-        $labels = $this->libraryDBO->search(ILibrary::LABEL_PUBKEY, 0, 1, $key);
+        $labels = $this->libraryDBO->search(LibraryStore::LABEL_PUBKEY, 0, 1, $key);
         if(sizeof($labels) == 0)
             throw new ResourceNotFoundException("label", $key);
 
@@ -126,26 +126,26 @@ class Labels implements RequestHandlerInterface {
         // https://jsonapi.org/profiles/ethanresnick/cursor-pagination/
 
         if($request->hasFilter("name")) {
-            $op = ILibrary::OP_BY_NAME;
+            $op = LibraryStore::OP_BY_NAME;
             $key = $request->filterValue("name");
         } else if($request->hasFilter("album.id")) {
-            $op = ILibrary::OP_BY_TAG;
+            $op = LibraryStore::OP_BY_TAG;
             $key = $request->filterValue("album.id");
         } else if($request->hasPagination("before")) {
             // previous page
-            $op = ILibrary::OP_PREV_PAGE;
+            $op = LibraryStore::OP_PREV_PAGE;
             $key = $request->paginationValue("before");
         } else if($request->hasPagination("after")) {
             // next page
-            $op = ILibrary::OP_NEXT_PAGE;
+            $op = LibraryStore::OP_NEXT_PAGE;
             $key = $request->paginationValue("after");
         } else if($request->hasPagination("previous")) {
             // previous line
-            $op = ILibrary::OP_PREV_LINE;
+            $op = LibraryStore::OP_PREV_LINE;
             $key = $request->paginationValue("previous");
         } else if($request->hasPagination("next")) {
             // next line
-            $op = ILibrary::OP_NEXT_LINE;
+            $op = LibraryStore::OP_NEXT_LINE;
             $key = $request->paginationValue("next");
         } else
             throw new BadRequestException("must specify filter or page");
@@ -209,7 +209,7 @@ class Labels implements RequestHandlerInterface {
 
         // try to find by name
         $name = Albums::zkAlpha($attrs->getRequired("name"), true);
-        $rec = $this->libraryDBO->search(ILibrary::LABEL_NAME, 0, 1, $name);
+        $rec = $this->libraryDBO->search(LibraryStore::LABEL_NAME, 0, 1, $name);
         if(sizeof($rec))
             throw new JsonApiException("label with this name already exists");
 
@@ -229,7 +229,7 @@ class Labels implements RequestHandlerInterface {
         if(empty($key))
             throw new BadRequestException("must specify id");
 
-        $rec = $this->libraryDBO->search(ILibrary::LABEL_PUBKEY, 0, 1, $key);
+        $rec = $this->libraryDBO->search(LibraryStore::LABEL_PUBKEY, 0, 1, $key);
         if(sizeof($rec) == 0)
             throw new ResourceNotFoundException("label", $key);
         $label = $rec[0];
@@ -240,7 +240,7 @@ class Labels implements RequestHandlerInterface {
         if($attrs->has("name")) {
             // check for duplicate name
             $name = Albums::zkAlpha($attrs->getRequired("name"), true);
-            $alt = $this->libraryDBO->search(ILibrary::LABEL_NAME, 0, 10, $name);
+            $alt = $this->libraryDBO->search(LibraryStore::LABEL_NAME, 0, 10, $name);
             if(sizeof($alt) > 1 || sizeof($alt) && $alt[0]["pubkey"] != $key)
                 throw new JsonApiException("label with this name already exists");
         }

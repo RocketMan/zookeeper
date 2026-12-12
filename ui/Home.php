@@ -26,11 +26,11 @@ namespace ZK\UI;
 
 use ZK\Engine\Config;
 use ZK\Engine\Formatter;
-use ZK\Engine\IChart;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IPlaylist;
-use ZK\Engine\PlaylistEntry;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\ChartStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\PlaylistEntry;
+use ZK\Persistence\PlaylistStore;
 
 class Home extends MenuItem {
     private const DEFAULT_COUNT = 12;
@@ -46,9 +46,9 @@ class Home extends MenuItem {
         protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected Config $config,
-        protected IPlaylist $playlistDBO,
-        protected IChart $chartDBO,
-        protected ILibrary $libraryDBO,
+        protected PlaylistStore $playlistDBO,
+        protected ChartStore $chartDBO,
+        protected LibraryStore $libraryDBO,
     ) {
         parent::__construct($requestContext, $templateFactory);
     }

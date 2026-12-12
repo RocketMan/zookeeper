@@ -22,12 +22,12 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence;
 
 /**
  * User operations
  */
-interface IUser extends IUserAuth {
+interface UserStore extends UserAuth {
     function getUsers();
     function getUserByAccount($account);
     function getUserByFullname($fullname);

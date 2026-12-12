@@ -26,13 +26,13 @@ namespace ZK\UI;
 
 use ZK\Controllers\API;
 
-use ZK\Engine\IArtwork;
-use ZK\Engine\IEditor;
-use ZK\Engine\ILibrary;
-use ZK\Engine\PlaylistEntry;
 use ZK\Engine\Config;
 use ZK\Engine\RequestContext;
 use ZK\Engine\Zookeeper;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\EditorStore;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\PlaylistEntry;
 
 use ZK\UI\UICommon as UI;
 
@@ -168,9 +168,9 @@ class Editor extends MenuItem {
         protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
         protected DeepStorage $deepStorage,
-        protected IEditor $editorDBO,
-        protected IArtwork $imageDBO,
-        protected ILibrary $libraryDBO,
+        protected EditorStore $editorDBO,
+        protected ArtworkStore $imageDBO,
+        protected LibraryStore $libraryDBO,
         protected Zookeeper $theApp,
     ) {
         parent::__construct($requestContext, $templateFactory);
@@ -349,7 +349,7 @@ class Editor extends MenuItem {
                         foreach($json->videos as $key => $video) {
                             if(mb_stripos($video->title, $entry['title']) !== false) {
                                 unset($json->videos[$key]);
-                                $entry["url"] = mb_substr($video->uri, 0, IEditor::MAX_PLAYABLE_URL_LENGTH);
+                                $entry["url"] = mb_substr($video->uri, 0, EditorStore::MAX_PLAYABLE_URL_LENGTH);
 
                                 // audio track is definitive
                                 if(preg_match('/\Waudio\W/iu', $video->title))
@@ -1176,24 +1176,24 @@ class Editor extends MenuItem {
             $agenre = "G";    // General
             $amedium = "C";   // CD
             $aformat = "F";   // Full
-            $alocation = ILibrary::LOCATION_AWAITING_REVIEW;
+            $alocation = LibraryStore::LOCATION_AWAITING_REVIEW;
             $bin = "";
             $this->skipVar("seltag");
             $this->skipVar("selpubkey");
         } else {
-            $row = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $_REQUEST["seltag"])[0];
+            $row = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $_REQUEST["seltag"])[0];
             $artist = stripslashes($row["artist"]);
             $album = stripslashes($row["album"]);
             $agenre = $row["category"];
             $amedium = $row["medium"];
             $aformat = $row["size"];
             $alocation = $row["location"];
-            $bin = $alocation == ILibrary::LOCATION_STORAGE ? $row["bin"] : '';
+            $bin = $alocation == LibraryStore::LOCATION_STORAGE ? $row["bin"] : '';
             $coll = $row["iscoll"];
             $name = $_REQUEST["name"] ?? '';
             if(!$name) {
                 if(!empty($_REQUEST["selpubkey"])) {
-                    $row = $this->libraryDBO->search(ILibrary::LABEL_PUBKEY, 0, 1, $_REQUEST["selpubkey"])[0];
+                    $row = $this->libraryDBO->search(LibraryStore::LABEL_PUBKEY, 0, 1, $_REQUEST["selpubkey"])[0];
                     $name = $row["name"] ?? "(Unknown)";
                     $address = $row["address"];
                     $city = $row["city"];
@@ -1221,7 +1221,7 @@ class Editor extends MenuItem {
       <TR><TD ALIGN=RIGHT>Album:</TD><TD CLASS="header"><INPUT NAME=album TYPE=TEXT CLASS=text SIZE=60 maxlength=<?php echo PlaylistEntry::MAX_FIELD_LENGTH;?> VALUE="<?php echo htmlentities(stripslashes($album));?>" data-zkalpha<?php echo $coll?" data-focus":"";?>></TD></TR>
       <TR><TD ALIGN=RIGHT>Category:</TD><TD><SELECT NAME=category CLASS=textsp>
     <?php 
-        foreach(ILibrary::GENRES as $code => $genre) {
+        foreach(LibraryStore::GENRES as $code => $genre) {
             $selected = ($agenre == $code)?" SELECTED":"";
             echo "             <OPTION VALUE=\"$code\"$selected>$genre\n";
         }
@@ -1229,7 +1229,7 @@ class Editor extends MenuItem {
                     </SELECT></TD></TR>
       <TR><TD ALIGN=RIGHT>Media:</TD><TD><SELECT NAME=medium CLASS=textsp>
     <?php 
-        foreach(ILibrary::MEDIA as $code => $medium) {
+        foreach(LibraryStore::MEDIA as $code => $medium) {
             $selected = ($amedium == $code)?" SELECTED":"";
             echo "             <OPTION VALUE=\"$code\"$selected>$medium\n";
         }
@@ -1237,7 +1237,7 @@ class Editor extends MenuItem {
                     </SELECT></TD></TR>
       <TR><TD ALIGN=RIGHT>Format:</TD><TD><SELECT NAME=format CLASS=textsp>
     <?php 
-        foreach(ILibrary::LENGTHS as $code => $format) {
+        foreach(LibraryStore::LENGTHS as $code => $format) {
             $selected = ($aformat == $code)?" SELECTED":"";
             echo "             <OPTION VALUE=\"$code\"$selected>$format\n";
         }
@@ -1245,12 +1245,12 @@ class Editor extends MenuItem {
                     </SELECT></TD></TR>
     <?php 
         echo "  <TR><TD ALIGN=RIGHT>Location:</TD><TD><SELECT NAME=location id='location' CLASS=textsp>\n";
-        foreach(ILibrary::LOCATIONS as $code => $location) {
+        foreach(LibraryStore::LOCATIONS as $code => $location) {
             $selected = ($alocation == $code)?" SELECTED":"";
             echo "             <OPTION VALUE=\"$code\"$selected>$location\n";
         }
     ?>
-                    </SELECT>&nbsp;&nbsp;<SPAN ID=lbin STYLE="visibility:<?php echo ($alocation == ILibrary::LOCATION_STORAGE) ? "visible" : "hidden"; ?>">Bin:&nbsp;</SPAN><INPUT NAME=bin TYPE=text CLASS=text SIZE=10 maxlength='8' VALUE="<?php echo $bin;?>" STYLE="visibility:<?php echo ($alocation == ILibrary::LOCATION_STORAGE) ? "visible" : "hidden"; ?>"></TD></TR>
+                    </SELECT>&nbsp;&nbsp;<SPAN ID=lbin STYLE="visibility:<?php echo ($alocation == LibraryStore::LOCATION_STORAGE) ? "visible" : "hidden"; ?>">Bin:&nbsp;</SPAN><INPUT NAME=bin TYPE=text CLASS=text SIZE=10 maxlength='8' VALUE="<?php echo $bin;?>" STYLE="visibility:<?php echo ($alocation == LibraryStore::LOCATION_STORAGE) ? "visible" : "hidden"; ?>"></TD></TR>
     <?php 
         if(!$new) {
             $art = $this->imageDBO->getAlbumArt($_REQUEST["seltag"]);
@@ -1348,7 +1348,7 @@ class Editor extends MenuItem {
             $row = [];
             $foreign = false;
         } else {
-            $row = $this->libraryDBO->search(ILibrary::LABEL_PUBKEY, 0, 1, $_REQUEST["selpubkey"])[0];
+            $row = $this->libraryDBO->search(LibraryStore::LABEL_PUBKEY, 0, 1, $_REQUEST["selpubkey"])[0];
             $foreign = $row["international"] == "T";
             echo "  <TR><TD></TD><TD>&nbsp;</TD></TR>\n";
             echo "  <TR><TD ALIGN=RIGHT>Label&nbsp;ID:</TD><TH ALIGN=LEFT ID=\"pubkey\">".$row["pubkey"]."</TH></TR>\n";
@@ -1408,7 +1408,7 @@ class Editor extends MenuItem {
     
     private function emitTrackList($focusTrack, $isCollection) {
         UI::emitJSVar("mediaTypes",
-            $this->getDiscogsConfig() ? ILibrary::MEDIA : false);
+            $this->getDiscogsConfig() ? LibraryStore::MEDIA : false);
     ?>
         <div class='user-tip discogs-prefill-confirm'>
         <p class='title'>Confirm Track Prefill</p>
@@ -1449,7 +1449,7 @@ class Editor extends MenuItem {
             echo "<TD><INPUT NAME='trackDuration$trackNum' class='text duration' VALUE='$duration' maxlength='8' pattern='[0-9:]*'></TD>";
 
             $url = $_POST["trackUrl$trackNum"] ?? '';
-            echo "<TD COLSPAN=2><INPUT class='text $cellWidth' value='{$url}' NAME='trackUrl$trackNum' TYPE='url' maxlength=" . IEditor::MAX_PLAYABLE_URL_LENGTH . " data-track='$trackNum' /></TD>";
+            echo "<TD COLSPAN=2><INPUT class='text $cellWidth' value='{$url}' NAME='trackUrl$trackNum' TYPE='url' maxlength=" . EditorStore::MAX_PLAYABLE_URL_LENGTH . " data-track='$trackNum' /></TD>";
 
             echo "</TR>\n";
         }
@@ -1460,7 +1460,7 @@ class Editor extends MenuItem {
         $isCollection = $_REQUEST["coll"] ?? false;
 
         if(!empty($_REQUEST["seltag"]) && empty($_REQUEST["tdb"])) {
-            $tracks = $this->libraryDBO->search($isCollection?ILibrary::COLL_KEY:ILibrary::TRACK_KEY, 0, 2000, $_REQUEST["seltag"]);
+            $tracks = $this->libraryDBO->search($isCollection?LibraryStore::COLL_KEY:LibraryStore::TRACK_KEY, 0, 2000, $_REQUEST["seltag"]);
             foreach($tracks as $row) {
                 $this->emitHidden("track".$row["seq"], $row["track"]);
                 $_POST["track".$row["seq"]] = $row["track"];
@@ -1513,7 +1513,7 @@ class Editor extends MenuItem {
 
     public function makeLabel($tag, $charset, $dark=1,
                                         $boxEscape="", $textEscape="") {
-        $al = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $tag)[0];
+        $al = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag)[0];
         $digits = array_map('intval', str_split(strrev((string)$tag)));
 
         $output = $boxEscape."\r";
@@ -1547,7 +1547,7 @@ class Editor extends MenuItem {
         $output .= "\n";
     
         $album = UI::deLatin1ify($al["album"], $charset);
-        $cat = " (" . ILibrary::GENRES[$al["category"]] . ")";
+        $cat = " (" . LibraryStore::GENRES[$al["category"]] . ")";
         $maxAlbumLen = 23 - mb_strlen($cat);
         if(mb_strlen($album) > $maxAlbumLen + 3)
             $album = mb_substr($album, 0, $maxAlbumLen) . "...";

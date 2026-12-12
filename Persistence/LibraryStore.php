@@ -22,12 +22,12 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence;
 
 /**
  * Library operations
  */
-interface ILibrary {
+interface LibraryStore {
     const GENRES = [
         "B"=>"Blues",
         "C"=>"Country",

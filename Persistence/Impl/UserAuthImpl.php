@@ -3,7 +3,7 @@
  * Zookeeper Online
  *
  * @author Jim Mason <jmason@ibinx.com>
- * @copyright Copyright (C) 1997-2023 Jim Mason <jmason@ibinx.com>
+ * @copyright Copyright (C) 1997-2024 Jim Mason <jmason@ibinx.com>
  * @link https://zookeeper.ibinx.com/
  * @license GPL-3.0
  *
@@ -22,18 +22,24 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
 
-/**
- * DJ operations
- */
-interface IDJ {
-    const MAX_AIRNAME_LENGTH = 30;
+use ZK\Persistence\UserAuth;
 
-    function getAirnames($user=0, $id=0, $noPrune=0);
-    function getActiveAirnames($viewAll=0);
-    function getAirname($djname, $user="");
-    function updateAirname($djname, $user, $url, $email, $id=0);
-    function insertAirname($djname, $user);
-    function reassignAirname($id, $fromUser, $toUser);
+class UserAuthImpl extends DBO implements UserAuth {
+    public function getUser($user) {
+        $query = "SELECT * FROM users WHERE name = ?";
+        $stmt = $this->prepare($query);
+        $stmt->bindValue(1, $user);
+        return $stmt->executeAndFetch();
+    }
+
+    public function lookupAPIKey($apikey) {
+        $query = "SELECT user, `groups`, realname FROM apikeys a ".
+                 "LEFT JOIN users u ON a.user = u.name ".
+                 "WHERE apikey=?";
+        $stmt = $this->prepare($query);
+        $stmt->bindValue(1, $apikey);
+        return $stmt->executeAndFetch();
+    }
 }

@@ -22,12 +22,14 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
+
+use ZK\Persistence\DJStore;
 
 /**
  * DJ operations
  */
-class DJImpl extends DBO implements IDJ {
+class DJImpl extends DBO implements DJStore {
     /*
      * remove airnames which are not linked to a playlist or a music review
      */

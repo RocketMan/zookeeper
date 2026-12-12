@@ -22,21 +22,26 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
 
 use Psr\Log\LoggerInterface;
 
+use ZK\Engine\Config;
+use ZK\Persistence\ArtworkStore;
+use ZK\Persistence\PlaylistEntry;
+use ZK\Persistence\PlaylistObserver;
+use ZK\Persistence\PlaylistStore;
 
 /**
  * Playlist operations
  */
-class PlaylistImpl extends DBO implements IPlaylist {
+class PlaylistImpl extends DBO implements PlaylistStore {
     const GRACE_START = "-15 minutes";
     const GRACE_END = "+30 minutes";
 
     public function __construct(
         protected Config $config,
-        protected IArtwork $imageDBO,
+        protected ArtworkStore $imageDBO,
         protected LoggerInterface $logger,
         protected PDO $pdo,
         protected PDOFactory $pdoFactory,
@@ -178,8 +183,8 @@ class PlaylistImpl extends DBO implements IPlaylist {
     protected function calculateOverlap(array $playlists): int {
         $overlap = array_reduce(array_map(function($playlist) {
             $time = explode('-', $playlist['showtime']);
-            $fromStamp = \DateTime::createFromFormat(IPlaylist::TIME_FORMAT, $playlist['showdate'] . " " . $time[0]);
-            $toStamp =  \DateTime::createFromFormat(IPlaylist::TIME_FORMAT, $playlist['showdate'] . " " . $time[1]);
+            $fromStamp = \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT, $playlist['showdate'] . " " . $time[0]);
+            $toStamp =  \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT, $playlist['showdate'] . " " . $time[1]);
 
             // if playlist spans midnight, end time is next day
             if($toStamp < $fromStamp)
@@ -981,7 +986,7 @@ class PlaylistImpl extends DBO implements IPlaylist {
         $query = "SELECT t.tag, count($over) plays, l.showdate, IFNULL(a.artist, t.artist) artist, t.album, t.label, count(*), a.iscoll" .
                  " FROM tracks t JOIN lists l ON t.list = l.id " .
                  " LEFT JOIN albumvol a ON a.tag = t.tag " .
-                 " WHERE t.artist NOT LIKE '".IPlaylist::SPECIAL_TRACK."%' AND".
+                 " WHERE t.artist NOT LIKE '".PlaylistStore::SPECIAL_TRACK."%' AND".
                  " t.album <> '' AND";
         if($airname)
             $query .= "    l.airname = ? AND";
@@ -1053,7 +1058,7 @@ class PlaylistImpl extends DBO implements IPlaylist {
             $tracks = $this->getTracks($list['id'], 1)->asArray();
 
             $result = array_merge($result, array_filter($tracks, function($t) {
-                return !str_starts_with($t['artist'], IPlaylist::SPECIAL_TRACK);
+                return !str_starts_with($t['artist'], PlaylistStore::SPECIAL_TRACK);
             }));
 
             if(count($result) >= $count)
@@ -1100,7 +1105,7 @@ class PlaylistImpl extends DBO implements IPlaylist {
         $dateTime = new \DateTime($timestamp ?? "now");
         $date = $dateTime->format("Y-m-d");
         $time = $dateTime->format("Hi");
-        $timestamp = $dateTime->format(IPlaylist::TIME_FORMAT_SQL);
+        $timestamp = $dateTime->format(PlaylistStore::TIME_FORMAT_SQL);
 
         $query = "SELECT id, showdate, showtime FROM lists " .
                  "WHERE showdate <= DATE(?) " .
@@ -1121,7 +1126,7 @@ class PlaylistImpl extends DBO implements IPlaylist {
             $query = "SELECT id, artist track_artist, track track_title, album track_album, tag track_tag, created track_time " .
                  "FROM tracks WHERE list = ? " .
                  "AND created < ? " .
-                 "AND artist NOT LIKE '".IPlaylist::SPECIAL_TRACK."%' " .
+                 "AND artist NOT LIKE '".PlaylistStore::SPECIAL_TRACK."%' " .
                  "AND created IS NOT NULL ORDER BY created DESC";
             $stmt = $this->prepare($query);
             $stmt->bindValue(1, $list['id']);
@@ -1146,7 +1151,7 @@ class PlaylistImpl extends DBO implements IPlaylist {
             }
 
             $showTime = array_map(
-                fn(string $time): \DateTime => \DateTime::createFromFormat(IPlaylist::TIME_FORMAT, "{$list['showdate']} $time"),
+                fn(string $time): \DateTime => \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT, "{$list['showdate']} $time"),
                 explode('-', $list['showtime']));
 
             // if playlist spans midnight, end time is next day
@@ -1154,7 +1159,7 @@ class PlaylistImpl extends DBO implements IPlaylist {
                 $showTime[1]->modify("+1 day");
 
             $nextShow = array_map(
-                fn(\DateTime $timestamp): string => $timestamp->format(IPlaylist::TIME_FORMAT_SQL),
+                fn(\DateTime $timestamp): string => $timestamp->format(PlaylistStore::TIME_FORMAT_SQL),
                 $showTime);
         }
 

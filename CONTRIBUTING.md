@@ -90,27 +90,13 @@ The following is an overview of the source code directory structure:
         engine/
             Application runtime infrastructure
 
-            This includes configuration and request dispatch,
-            database object interfaces, and access to application
-            services.  Runtime components receive their dependencies
+            This includes configuration and request dispatch.
+            Runtime components receive their dependencies
             through constructor dependency injection.
-
-            The database object (DBO) interfaces are:
-              • IArtwork - album and artist artwork
-              • IChart - rotation and charting
-              • IDJ - DJ airname management
-              • IEditor - music library management
-              • ILibrary - music library search
-              • IPlaylist - DJ playlist operations
-              • IReview - music review operations
-              • IUser - user management
 
             Other noteworthy interfaces in engine:
               • Config - application configuration
               • RequestContext - current request and session state
-
-            Application components receive the interfaces they
-            need through constructor dependency injection.
 
         engine/impl/
             Concrete implementations of the engine interfaces.
@@ -129,6 +115,27 @@ The following is an overview of the source code directory structure:
             JavaScript assets.  These are the client (browser) resident
             components of the UI.  The files are automatically minified
             and source maps generated upon delivery.
+
+        Persistence/
+            The database object (DBO) interfaces:
+              • ArtworkStore - album and artist artwork
+              • ChartStore - rotation and charting
+              • DJStore - DJ airname management
+              • EditorStore - music library management
+              • LibraryStore - music library search
+              • PlaylistStore - DJ playlist operations
+              • ReviewStore - music review operations
+              • UserStore - user management
+
+            Application components receive the interfaces they
+            need through constructor dependency injection.
+
+        Persistence/Impl/
+            Concrete implementations of the Persistence interfaces.
+
+            Classes in this directory should never be referenced
+            nor accessed directly; all access should be mediated
+            through dependency injection of the respective interfaces.
 
         service/
             Daemon-style components that run independently of web

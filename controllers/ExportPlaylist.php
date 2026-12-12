@@ -25,11 +25,11 @@
 namespace ZK\Controllers;
 
 use ZK\Engine\Formatter;
-use ZK\Engine\ILibrary;
-use ZK\Engine\IPlaylist;
-use ZK\Engine\PlaylistEntry;
-use ZK\Engine\PlaylistObserver;
 use ZK\Engine\RequestContext;
+use ZK\Persistence\LibraryStore;
+use ZK\Persistence\PlaylistStore;
+use ZK\Persistence\PlaylistEntry;
+use ZK\Persistence\PlaylistObserver;
 
 use ZK\UI\UICommon as UI;
 
@@ -52,8 +52,8 @@ class ExportPlaylist extends CommandTarget implements Controller {
     public function __construct(
         protected Formatter $formatter,
         protected RequestContext $requestContext,
-        protected ILibrary $libraryDBO,
-        protected IPlaylist $playlistDBO,
+        protected LibraryStore $libraryDBO,
+        protected PlaylistStore $playlistDBO,
     ) {}
 
     public function processRequest() {
@@ -75,7 +75,7 @@ class ExportPlaylist extends CommandTarget implements Controller {
             if($row[4]) {
                 $this->dj = $row[4];
             } else {
-                $user = $this->libraryDBO->search(ILibrary::PASSWD_NAME, 0, 1, $row[5]);
+                $user = $this->libraryDBO->search(LibraryStore::PASSWD_NAME, 0, 1, $row[5]);
                 $this->dj = $user[0]["realname"];
             }
         

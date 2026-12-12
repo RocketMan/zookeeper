@@ -22,10 +22,11 @@
  *
  */
 
-namespace ZK\Engine;
+namespace ZK\Persistence\Impl;
 
 use Psr\Log\LoggerInterface;
 
+use ZK\Engine\Config;
 
 class PDOFactory {
     private const CONNECT_RETRY = 5;

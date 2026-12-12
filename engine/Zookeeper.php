@@ -29,6 +29,9 @@ use DI\ContainerBuilder;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 
+use ZK\Persistence\Impl\PDO;
+use ZK\Persistence\Impl\PDOFactory;
+
 class Zookeeper {
     const VERSION = "3.3.2";
 
