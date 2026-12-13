@@ -25,6 +25,8 @@
 namespace ZK\Engine;
 
 class Decorator {
+    private const ASSET_DIRECTORY = "assets";
+
     /**
      * decorate the specified asset for cache control
      *
@@ -32,7 +34,11 @@ class Decorator {
      * @return string HTML-encoded URI of decorated asset
      */
     public static function decorateAsset(string $asset): string {
-        $file = dirname(__DIR__) . '/' . $asset;
+        $file = implode(DIRECTORY_SEPARATOR, [
+            dirname(__DIR__, 2),
+            self::ASSET_DIRECTORY,
+            $asset,
+        ]);
         $ext = strrpos($asset, '.');
 
         if (is_file($file) && is_readable($file) && $ext !== false) {
