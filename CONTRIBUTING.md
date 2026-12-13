@@ -34,6 +34,15 @@ Zookeeper APIs follow the JSON:API standard.  More information about
 The following is an overview of the source code directory structure:
 
     project-root/
+        assets/css/
+            CSS assets.  These files are automatically whitespace
+            compressed upon delivery.
+
+        assets/js/
+            JavaScript assets.  These are the client (browser) resident
+            components of the UI.  The files are automatically minified
+            and source maps generated upon delivery.
+
         config/
             Application configuration data.
 
@@ -53,10 +62,6 @@ The following is an overview of the source code directory structure:
                  User interface configuration.  This defines menu items,
                  access controls, and implementations.
 
-        css/
-            CSS assets.  These files are automatically whitespace
-            compressed upon delivery.
-
         db/
             Database schema and deployment SQL.  These files are used
             to create or update the database and are not application
@@ -67,11 +72,6 @@ The following is an overview of the source code directory structure:
 
         img/
             image files
-
-        js/
-            JavaScript assets.  These are the client (browser) resident
-            components of the UI.  The files are automatically minified
-            and source maps generated upon delivery.
 
         src/API/
             JSON:API implementation.
@@ -107,7 +107,8 @@ The following is an overview of the source code directory structure:
 
             Other noteworthy interfaces in engine:
               • Config - application configuration
-              • RequestContext - current request and session state
+              • RequestContext - current request/response and session state
+              • Zookeeper - application main class
 
         src/Engine/impl/
             Concrete implementations of the engine interfaces.
