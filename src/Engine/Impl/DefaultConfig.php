@@ -45,7 +45,7 @@ class DefaultConfig implements Config {
     }
 
     private function internalLoad(string $file, string $variable, bool $merge = false) {
-        $path = dirname(__DIR__, 2) . "/config/{$file}.php";
+        $path = dirname(__DIR__, 3) . "/config/{$file}.php";
         if(!is_file($path))
             throw new \Exception("Config file not found: $file");
 

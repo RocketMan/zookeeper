@@ -16,11 +16,7 @@
     },
     "autoload": {
 	"psr-4": {
-	    "ZK\\": "",
-	    "ZK\\API\\": "api/",
-	    "ZK\\Controllers\\": "controllers/",
-	    "ZK\\Service\\": "service/",
-	    "ZK\\UI\\": "ui/"
+	    "ZK\\": "src/"
 	}
     },
     "require": {

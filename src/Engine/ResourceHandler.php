@@ -116,7 +116,7 @@ abstract class ResourceHandler implements Dispatcher {
      */
     protected function prepareRequest(): ?string {
         $basePath = $this->requestContext->getRequest()->getAttribute('basepath');
-        $home = dirname(__DIR__);
+        $home = dirname(__DIR__, 2);
         $path = $home . $basePath;
 
         $type = $this->getType();
