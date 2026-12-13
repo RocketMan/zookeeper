@@ -26,6 +26,7 @@ namespace ZK\Controllers;
 
 use ZK\Engine\Config;
 use ZK\Engine\RequestContext;
+use ZK\Engine\Response;
 use ZK\Engine\ServiceConnector;
 use ZK\Engine\Zookeeper;
 use ZK\Persistence\ArtworkStore;
@@ -41,6 +42,7 @@ class ArtworkControl implements Controller {
     private const DISCOGS_BASE = "https://www.discogs.com";
     private const DISCOGS_SEARCH = "https://api.discogs.com/database/search";
 
+    protected Response $response;
     protected $discogs;
     protected $verbose = false;
 
@@ -51,7 +53,15 @@ class ArtworkControl implements Controller {
         protected PlaylistStore $playlistDBO,
         protected RequestContext $requestContext,
         protected ServiceConnector $service,
-    ) {}
+    ) {
+        $this->response = $requestContext->getResponse();
+    }
+
+    protected function echo(string $text) {
+        $content = $this->response->getContent();
+        $content .= $text;
+        $this->response->setContent($content);
+    }
 
     protected function setupDiscogs() {
         $config = $this->config->get('discogs');
@@ -79,7 +89,7 @@ class ArtworkControl implements Controller {
 
         $albums = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $tag);
         if(!count($albums)) {
-            echo "reloadAlbum($tag): tag not found\n";
+            $this->echo("reloadAlbum($tag): tag not found\n");
             return;
         }
 
@@ -158,11 +168,11 @@ class ArtworkControl implements Controller {
             if(!empty($imageUrl)) {
                 $this->imageDBO->deleteAlbumArt($tag);
                 $uuid = $this->imageDBO->insertAlbumArt($tag, $imageUrl, $infoUrl);
-                echo "reloadAlbum($tag): ".($master?'master':$format)." loaded $uuid\n";
+                $this->echo("reloadAlbum($tag): ".($master?'master':$format)." loaded $uuid\n");
             } else
-                echo "reloadAlbum($tag): no image found\n";
+                $this->echo("reloadAlbum($tag): no image found\n");
         } catch(\Exception $e) {
-            echo $e->getMessage() . "\n";
+            $this->echo($e->getMessage() . "\n");
         }
     }
 
@@ -173,7 +183,7 @@ class ArtworkControl implements Controller {
                 if(!$entry->getTag() && $entry->getCreated()) {
                     $artist = $entry->getArtist();
                     if($this->verbose)
-                        echo "    deleting $artist\n";
+                        $this->echo("    deleting $artist\n");
                     $this->imageDBO->deleteArtistArt($artist);
                     $count++;
                 }
@@ -181,10 +191,10 @@ class ArtworkControl implements Controller {
         );
 
         if($count) {
-            echo "$count images queued for reload (please wait)\n";
+            $this->echo("$count images queued for reload (please wait)\n");
             $this->service->lazyLoadImages($playlist);
         } else
-            echo "No artist artwork found.  No change.\n";
+            $this->echo("No artist artwork found.  No change.\n");
     }
 
     public function processRequest() {
@@ -196,7 +206,7 @@ class ArtworkControl implements Controller {
         // The heavy lifting is done by the push notification server.
         // If it is not enabled, there is no point in proceeding.
         if(!$this->config->get('push_enabled', true)) {
-            echo "Push notification is disabled.  No change.\n";
+            $this->echo("Push notification is disabled.  No change.\n");
             return;
         }
 
@@ -206,14 +216,14 @@ class ArtworkControl implements Controller {
         case "delete":
             if($tag = $this->requestContext->getRequest()->getRequestParam("tag")) {
                 $success = $this->imageDBO->deleteAlbumArt($tag);
-                echo $success ? "Deleted album art\n" : "Album not found\n";
+                $this->echo($success ? "Deleted album art\n" : "Album not found\n");
                 break;
             } else if($artist = $this->requestContext->getRequest()->getRequestParam("artist")) {
                 $success = $this->imageDBO->deleteArtistArt($artist);
-                echo $success ? "Deleted artist art\n" : "Artist not found\n";
+                $this->echo($success ? "Deleted artist art\n" : "Artist not found\n");
                 break;
             }
-            echo "Usage: zk artwork:delete {tag|artist}=id|name\n";
+            $this->echo("Usage: zk artwork:delete {tag|artist}=id|name\n");
             break;
         case "reload":
             if($tag = $this->requestContext->getRequest()->getRequestParam("tag")) {
@@ -225,7 +235,7 @@ class ArtworkControl implements Controller {
             }
             // fall through...
         default:
-            echo "Usage: zk artwork:reload {tag|list}=id [master=0] [skip=0]\n";
+            $this->echo("Usage: zk artwork:reload {tag|list}=id [master=0] [skip=0]\n");
             break;
         }
     }

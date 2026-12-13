@@ -28,6 +28,7 @@ use DI\FactoryInterface;
 
 use ZK\Engine\Config;
 use ZK\Engine\RequestContext;
+use ZK\Engine\Response;
 use ZK\Engine\TemplateFactory;
 use ZK\UI\TemplateFactoryUI;
 
@@ -38,6 +39,8 @@ class CacheControl implements Controller {
     ];
     protected const VALID_EXTENSIONS = ['html', 'xml'];
 
+    protected Response $response;
+
     protected $dirs = 0;
     protected $files = 0;
     protected $verbose = false;
@@ -45,6 +48,12 @@ class CacheControl implements Controller {
     protected $stale = 0;
     protected $fresh = 0;
     protected $uncached = 0;
+
+    protected function echo(string $text) {
+        $content = $this->response->getContent();
+        $content .= $text;
+        $this->response->setContent($content);
+    }
 
     /**
      * recursively remove contents of specified directory
@@ -100,17 +109,17 @@ class CacheControl implements Controller {
      * @param $factory TemplateFactory for target templates
      */
     protected function warmCache($dir, $factory) {
-        echo "warming $dir:\n";
+        $this->echo("warming $dir:\n");
         $path = $this->base . $dir;
         $this->rmdir($path . "/.cache");
         $this->dirs = $this->files = 0;
         $this->visitTemplateDir($path . "/default", function($template) use($factory) {
             if($this->verbose)
-                echo "  INFO loading $template\n";
+                $this->echo("  INFO loading $template\n");
             $factory->load($template);
             $this->files++;
         });
-        echo "  {$this->files} templates loaded\n";
+        $this->echo("  {$this->files} templates loaded\n");
     }
 
     /**
@@ -119,7 +128,7 @@ class CacheControl implements Controller {
      * @param $dir target template directory
      */
     protected function checkCache($dir) {
-        echo "checking $dir:\n";
+        $this->echo("checking $dir:\n");
         $this->stale = $this->fresh = $this->uncached = 0;
         $path = $this->base . $dir;
         $factory = $this->container->make(TemplateFactory::class, [
@@ -130,11 +139,11 @@ class CacheControl implements Controller {
             if($stale) {
                 $this->stale++;
                 if($this->verbose)
-                    echo "  STALE $template\n";
+                    $this->echo("  STALE $template\n");
             } else
                 $stale === null ? $this->uncached++ : $this->fresh++;
         });
-        echo "  {$this->stale} stale, {$this->fresh} fresh, {$this->uncached} uncached templates\n";
+        $this->echo("  {$this->stale} stale, {$this->fresh} fresh, {$this->uncached} uncached templates\n");
     }
 
     public function __construct(
@@ -143,7 +152,9 @@ class CacheControl implements Controller {
         protected RequestContext $requestContext,
         protected TemplateFactoryXML $templateFactoryXML,
         protected TemplateFactoryUI $templateFactoryUI,
-    ) {}
+    ) {
+        $this->response = $requestContext->getResponse();
+    }
 
     public function processRequest() {
         if(!$this->requestContext->getRequest()->isCli()) {
@@ -152,7 +163,7 @@ class CacheControl implements Controller {
         }
 
         if(!$this->config->get('template_cache_enabled')) {
-            echo "Template cache is disabled.  No change.\n";
+            $this->echo("Template cache is disabled.  No change.\n");
             return;
         }
 
@@ -164,7 +175,7 @@ class CacheControl implements Controller {
         case "clear":
             foreach(self::TEMPLATE_ROOTS as $root => $factory)
                 $this->rmdir($this->base . $root . "/.cache");
-            echo "removed {$this->files} files in {$this->dirs} directories\n";
+            $this->echo("removed {$this->files} files in {$this->dirs} directories\n");
             break;
         case "check":
             foreach(self::TEMPLATE_ROOTS as $root => $factory)
@@ -175,7 +186,7 @@ class CacheControl implements Controller {
                 $this->warmCache($root, $this->$factory);
             break;
         default:
-            echo "Usage: zk cache:{check|clear|warmup} [verbose=1]\n";
+            $this->echo("Usage: zk cache:{check|clear|warmup} [verbose=1]\n");
             break;
         }
     }
