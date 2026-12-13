@@ -53,7 +53,7 @@ class PlaylistEntryFactory {
                     ($a->type ?? null == "album") &&
                     ($a = $a->id ?? null) ||
                     ($a = $json->tag ?? null)) {
-                $albumrec = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $a);
+                $albumrec = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $a);
                 if(sizeof($albumrec)) {
                     // don't allow modification of album info if tag is set
                     $entry->setTag($a);
@@ -68,10 +68,10 @@ class PlaylistEntryFactory {
                     $entry->getArtist() && $entry->getAlbum()) {
                 $artist = PlaylistEntry::swapNames($entry->getArtist());
                 $album = $entry->getAlbum();
-                $tracks = $this->libraryDBO->search(ILibrary::TRACK_NAME, 0, 200, $entry->getTrack());
+                $tracks = $this->libraryDBO->search(LibraryStore::TRACK_NAME, 0, 200, $entry->getTrack());
                 foreach($tracks as $t) {
                     if(mb_strtolower(PlaylistEntry::swapNames($t['artist'])) == mb_strtolower($artist) &&
-                            // ILibrary::TRACK_NAME encodes compilation album title as '[coll]: title'
+                            // LibraryStore::TRACK_NAME encodes compilation album title as '[coll]: title'
                             mb_strtolower(mb_substr($t['album'], $t['iscoll'] ? 8 : 0, 8)) == mb_strtolower(mb_substr($album, 0, 8))) {
                         $entry->setTag($t['tag']);
                         break;
@@ -104,7 +104,7 @@ class PlaylistEntryFactory {
                 // see https://github.com/RocketMan/zookeeper/pull/263
                 try {
                     $album = $array["xa:relationships"]->get("album")->related()->first("album");
-                    $albumrec = $this->libraryDBO->search(ILibrary::ALBUM_KEY, 0, 1, $album->id());
+                    $albumrec = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $album->id());
                     if(sizeof($albumrec)) {
                         // don't allow modification of album info if tag is set
                         $entry->setTag($album->id());
