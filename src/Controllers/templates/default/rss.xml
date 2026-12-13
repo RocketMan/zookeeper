@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet type="text/xsl" href="{{ app.baseUrl }}css/feed-reader.xslt"?>
+<?xml-stylesheet type="text/xsl" href="{{ app.baseUrl }}{{ 'css/feed-reader.xslt' | decorate }}"?>
 <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"
     xmlns:zk="http://zookeeper.ibinx.com/zkns"
     zk:stylesheet="{{ app.baseUrl ~ 'css/zoostyle.css' | decorate }}"

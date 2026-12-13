@@ -23,7 +23,7 @@ $config = [
                 'attributes' => [ 'versionRegexp' => '#(?<=/api/v)\d+(?:\.\d+)*(?=/)#' ],
             ],
             [
-                'pattern' => '#^(?<basepath>/(?:css|js)/.+)-\d+\.(?<type>css|js|map|src\.js)$#',
+                'pattern' => '#^(?<basepath>/(?:css|js)/.+)-\d+\.(?<type>css|js|map|src\.js|xslt)$#',
                 'dispatcher' => ZK\Engine\AssetMinifier::class,
                 'attributes' => [ 'basedir' => '/assets' ],
             ],

@@ -73,6 +73,7 @@ class AssetMinifier extends ResourceHandler {
             $this->emitMap($target);
             break;
         case "src.js":
+        case "xslt":
             $this->emitSource($target);
             break;
         }
@@ -332,7 +333,10 @@ class AssetMinifier extends ResourceHandler {
 
     protected function emitSource(string $target): void {
         $response = $this->requestContext->getResponse();
-        $response->addHeader("Content-Type", "application/javascript");
+        $response->addHeader("Content-Type", $this->type === "xslt"
+            ? "application/xslt+xml"
+            : "application/javascript"
+        );
 
         // for HEAD requests, there is nothing more to do
         if ($this->requestContext->getRequest()->getMethod() == "HEAD")
