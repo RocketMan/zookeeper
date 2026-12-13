@@ -34,9 +34,6 @@ Zookeeper APIs follow the JSON:API standard.  More information about
 The following is an overview of the source code directory structure:
 
     project-root/
-        api/
-            JSON:API implementation.
-
         config/
             Application configuration data.
 
@@ -56,28 +53,6 @@ The following is an overview of the source code directory structure:
                  User interface configuration.  This defines menu items,
                  access controls, and implementations.
 
-        controllers/
-            Controllers are responsible for processing requests
-            that are received by the application.  Controllers are
-            instantiated and invoked by the Dispatcher, whose
-            operation is specified via metadata in
-            config/controller_config.php.
-
-        controllers/templates/default/
-            Twig templates directory for non-UI controllers.  These
-            can be replaced or extended via custom templates.
-
-            The UI templates are NOT in this directory; they are
-            in ui/templates/... (see below).
-
-        controllers/templates/_custom dir_/
-            Custom Twig templates.  _custom dir_ is specified in
-            config/config.php; by default, 'custom' is used.
-
-            To extend or reference a default template, you may use
-            path expressions of the form 'default/_template_',
-            where _template_ is the default template file name.
-
         css/
             CSS assets.  These files are automatically whitespace
             compressed upon delivery.
@@ -86,24 +61,6 @@ The following is an overview of the source code directory structure:
             Database schema and deployment SQL.  These files are used
             to create or update the database and are not application
             runtime code.
-
-        engine/
-            Application runtime infrastructure
-
-            This includes configuration and request dispatch.
-            Runtime components receive their dependencies
-            through constructor dependency injection.
-
-            Other noteworthy interfaces in engine:
-              • Config - application configuration
-              • RequestContext - current request and session state
-
-        engine/impl/
-            Concrete implementations of the engine interfaces.
-
-            Classes in this directory should never be referenced
-            nor accessed directly; all access should be mediated
-            through dependency injection of the respective interfaces.
 
         fonts/
             TrueType fonts for label printing
@@ -116,7 +73,50 @@ The following is an overview of the source code directory structure:
             components of the UI.  The files are automatically minified
             and source maps generated upon delivery.
 
-        Persistence/
+        src/API/
+            JSON:API implementation.
+
+        src/Controllers/
+            Controllers are responsible for processing requests
+            that are received by the application.  Controllers are
+            instantiated and invoked by the Dispatcher, whose
+            operation is specified via metadata in
+            config/controller_config.php.
+
+        src/Controllers/templates/default/
+            Twig templates directory for non-UI controllers.  These
+            can be replaced or extended via custom templates.
+
+            The UI templates are NOT in this directory; they are
+            in ui/templates/... (see below).
+
+        src/Controllers/templates/_custom dir_/
+            Custom Twig templates.  _custom dir_ is specified in
+            config/config.php; by default, 'custom' is used.
+
+            To extend or reference a default template, you may use
+            path expressions of the form 'default/_template_',
+            where _template_ is the default template file name.
+
+        src/Engine/
+            Application runtime infrastructure
+
+            This includes configuration and request dispatch.
+            Runtime components receive their dependencies
+            through constructor dependency injection.
+
+            Other noteworthy interfaces in engine:
+              • Config - application configuration
+              • RequestContext - current request and session state
+
+        src/Engine/impl/
+            Concrete implementations of the engine interfaces.
+
+            Classes in this directory should never be referenced
+            nor accessed directly; all access should be mediated
+            through dependency injection of the respective interfaces.
+
+        src/Persistence/
             The database object (DBO) interfaces:
               • ArtworkStore - album and artist artwork
               • ChartStore - rotation and charting
@@ -130,29 +130,29 @@ The following is an overview of the source code directory structure:
             Application components receive the interfaces they
             need through constructor dependency injection.
 
-        Persistence/Impl/
+        src/Persistence/Impl/
             Concrete implementations of the Persistence interfaces.
 
             Classes in this directory should never be referenced
             nor accessed directly; all access should be mediated
             through dependency injection of the respective interfaces.
 
-        service/
+        src/Service/
             Daemon-style components that run independently of web
             requests, driven by a dedicated ReactPHP event loop.  Services
             include push notifications and Turnstile pre-clearance.
 
             All components in this directory are strictly non-blocking.
 
-        ui/
+        src/UI/
             Server-generated UI.  Menu items are specified in metadata,
             via config/ui_config.php.
 
-        ui/templates/default/
+        src/UI/templates/default/
             Twig UI templates directory.  These can be replaced or
             extended via custom templates.
 
-        ui/templates/_custom dir_/
+        src/UI/templates/_custom dir_/
             Custom Twig templates.  _custom dir_ is specified in
             config/config.php; by default, 'custom' is used.
 

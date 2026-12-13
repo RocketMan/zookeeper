@@ -25,6 +25,7 @@ $config = [
             [
                 'pattern' => '#^(?<basepath>/(?:css|js)/.+)-\d+\.(?<type>css|js|map|src\.js)$#',
                 'dispatcher' => ZK\Engine\AssetMinifier::class,
+                'attributes' => [ 'basedir' => '/assets' ],
             ],
             [
                 'pattern' => '#^(?<basepath>/.+)\.(?<type>md)$#',

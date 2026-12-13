@@ -107,7 +107,8 @@ class AssetMinifier extends ResourceHandler {
         $response->addHeader("Content-Type", "application/javascript");
 
         // only announce source maps on files which are not already minified
-        if (!str_ends_with($target, ".min.js")) {
+        $minified = str_ends_with($target, ".min.js");
+        if (!$minified) {
             $uri = $this->requestContext->getRequest()->getUri()->getPath();
             $i = strrpos($uri, ".");
             $base = ($i !== false) ? substr($uri, 0, $i) : $uri;
@@ -117,6 +118,12 @@ class AssetMinifier extends ResourceHandler {
         // for HEAD requests, there is nothing more to do
         if ($this->requestContext->getRequest()->getMethod() == "HEAD")
             return;
+
+        // if file is already minified, return it as-is
+        if ($minified) {
+            $response->setContent(file_get_contents($target));
+            return;
+        }
 
         $response->setContent(JSMin::minify(file_get_contents($target)));
     }

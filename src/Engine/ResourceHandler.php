@@ -115,9 +115,12 @@ abstract class ResourceHandler implements Dispatcher {
      * @return string|null target path or null if invalid or unmodified
      */
     protected function prepareRequest(): ?string {
-        $basePath = $this->requestContext->getRequest()->getAttribute('basepath');
+        $request = $this->requestContext->getRequest();
+        $baseDir = $request->getAttribute('basedir', '');
+        $basePath = $request->getAttribute('basepath');
+
         $home = dirname(__DIR__, 2);
-        $path = $home . $basePath;
+        $path = $home . $baseDir . $basePath;
 
         $type = $this->getType();
         if ($type !== null)

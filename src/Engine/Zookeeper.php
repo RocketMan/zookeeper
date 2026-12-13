@@ -33,6 +33,7 @@ use ZK\Engine\Impl\DefaultConfig;
 use ZK\Engine\Impl\LoggerFactory;
 use ZK\Engine\Impl\RequestContextImpl;
 use ZK\Engine\Impl\RequestImpl;
+use ZK\Engine\Impl\ResponseImpl;
 use ZK\Persistence\Impl\PDO;
 use ZK\Persistence\Impl\PDOFactory;
 
