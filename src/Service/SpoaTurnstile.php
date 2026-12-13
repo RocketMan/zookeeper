@@ -25,7 +25,6 @@
 namespace ZK\Service;
 
 use ZK\Engine\Config;
-use ZK\Controllers\IPushProxy;
 use ZK\Controllers\Turnstile;
 
 use Psr\Log\LoggerInterface;
