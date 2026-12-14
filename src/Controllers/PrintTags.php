@@ -27,7 +27,7 @@ namespace ZK\Controllers;
 use ZK\Engine\RequestContext;
 use ZK\Persistence\LibraryStore;
 
-define("_SYSTEM_TTFONTS", dirname(__DIR__)."/fonts/");
+define("_SYSTEM_TTFONTS", dirname(__DIR__, 2)."/fonts/");
 
 class PrintTags implements Controller {
     const FONT_FACE="Montserrat-Bold";
