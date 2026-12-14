@@ -186,10 +186,10 @@ The following is an overview of the source code directory structure:
 
 As you contribute code, please observe the following guidelines:
 
-* All access to the engine is mediated via constructor dependency injection
-  (see above for a discussion);
-* Code outside the engine must delegate all database access to the engine;
-* Code within the 'service' subdirectory must be asynchronous/non-blocking;
+* All access to Engine and Persistence is mediated via constructor
+  dependency injection (see above for a discussion);
+* All database access occurs within 'Persistence';
+* Code within 'Service' must be asynchronous/non-blocking;
 * User inputs (UI elements as well as imports) must be scrubbed for validity,
   which includes limiting the input to the size of the respective database
   columns.  Size consts should be declared in the engine interfaces.
