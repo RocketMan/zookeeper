@@ -34,12 +34,10 @@ use ZK\UI\TemplateFactoryUI;
 
 class CacheControl implements Controller {
     protected const TEMPLATE_ROOTS = [
-        'ui/templates' => 'templateFactoryUI',
-        'controllers/templates' => 'templateFactoryXML',
+        'UI/templates' => 'templateFactoryUI',
+        'Controllers/templates' => 'templateFactoryXML',
     ];
     protected const VALID_EXTENSIONS = ['html', 'xml'];
-
-    protected Response $response;
 
     protected $dirs = 0;
     protected $files = 0;
@@ -48,12 +46,7 @@ class CacheControl implements Controller {
     protected $stale = 0;
     protected $fresh = 0;
     protected $uncached = 0;
-
-    protected function echo(string $text) {
-        $content = $this->response->getContent();
-        $content .= $text;
-        $this->response->setContent($content);
-    }
+    protected $content = '';
 
     /**
      * recursively remove contents of specified directory
@@ -109,17 +102,17 @@ class CacheControl implements Controller {
      * @param $factory TemplateFactory for target templates
      */
     protected function warmCache($dir, $factory) {
-        $this->echo("warming $dir:\n");
+        $this->content .= "warming $dir:\n";
         $path = $this->base . $dir;
         $this->rmdir($path . "/.cache");
         $this->dirs = $this->files = 0;
         $this->visitTemplateDir($path . "/default", function($template) use($factory) {
             if($this->verbose)
-                $this->echo("  INFO loading $template\n");
+                $this->content .= "  INFO loading $template\n";
             $factory->load($template);
             $this->files++;
         });
-        $this->echo("  {$this->files} templates loaded\n");
+        $this->content .= "  {$this->files} templates loaded\n";
     }
 
     /**
@@ -128,7 +121,7 @@ class CacheControl implements Controller {
      * @param $dir target template directory
      */
     protected function checkCache($dir) {
-        $this->echo("checking $dir:\n");
+        $this->content .= "checking $dir:\n";
         $this->stale = $this->fresh = $this->uncached = 0;
         $path = $this->base . $dir;
         $factory = $this->container->make(TemplateFactory::class, [
@@ -139,11 +132,11 @@ class CacheControl implements Controller {
             if($stale) {
                 $this->stale++;
                 if($this->verbose)
-                    $this->echo("  STALE $template\n");
+                    $this->content .= "  STALE $template\n";
             } else
                 $stale === null ? $this->uncached++ : $this->fresh++;
         });
-        $this->echo("  {$this->stale} stale, {$this->fresh} fresh, {$this->uncached} uncached templates\n");
+        $this->content .= "  {$this->stale} stale, {$this->fresh} fresh, {$this->uncached} uncached templates\n";
     }
 
     public function __construct(
@@ -152,9 +145,7 @@ class CacheControl implements Controller {
         protected RequestContext $requestContext,
         protected TemplateFactoryXML $templateFactoryXML,
         protected TemplateFactoryUI $templateFactoryUI,
-    ) {
-        $this->response = $requestContext->getResponse();
-    }
+    ) {}
 
     public function processRequest() {
         if(!$this->requestContext->getRequest()->isCli()) {
@@ -162,32 +153,36 @@ class CacheControl implements Controller {
             return;
         }
 
-        if(!$this->config->get('template_cache_enabled')) {
-            $this->echo("Template cache is disabled.  No change.\n");
-            return;
-        }
+        try {
+            if(!$this->config->get('template_cache_enabled')) {
+                $this->content .= "Template cache is disabled.  No change.\n";
+                return;
+            }
 
-        $this->verbose = $this->requestContext->getRequest()->getRequestParam("verbose", false);
-        $this->base = dirname(__DIR__) . '/';
+            $this->verbose = $this->requestContext->getRequest()->getRequestParam("verbose", false);
+            $this->base = dirname(__DIR__) . '/';
 
-        switch($this->requestContext->getRequest()->getRequestParam("action", "")) {
-        case "clean":
-        case "clear":
-            foreach(self::TEMPLATE_ROOTS as $root => $factory)
-                $this->rmdir($this->base . $root . "/.cache");
-            $this->echo("removed {$this->files} files in {$this->dirs} directories\n");
-            break;
-        case "check":
-            foreach(self::TEMPLATE_ROOTS as $root => $factory)
-                $this->checkCache($root);
-            break;
-        case "warmup":
-            foreach(self::TEMPLATE_ROOTS as $root => $factory)
-                $this->warmCache($root, $this->$factory);
-            break;
-        default:
-            $this->echo("Usage: zk cache:{check|clear|warmup} [verbose=1]\n");
-            break;
+            switch($this->requestContext->getRequest()->getRequestParam("action", "")) {
+            case "clean":
+            case "clear":
+                foreach(self::TEMPLATE_ROOTS as $root => $factory)
+                    $this->rmdir($this->base . $root . "/.cache");
+                $this->content .= "removed {$this->files} files in {$this->dirs} directories\n";
+                break;
+            case "check":
+                foreach(self::TEMPLATE_ROOTS as $root => $factory)
+                    $this->checkCache($root);
+                break;
+            case "warmup":
+                foreach(self::TEMPLATE_ROOTS as $root => $factory)
+                    $this->warmCache($root, $this->$factory);
+                break;
+            default:
+                $this->content .= "Usage: zk cache:{check|clear|warmup} [verbose=1]\n";
+                break;
+            }
+        } finally {
+            $this->requestContext->getResponse()->setContent($this->content);
         }
     }
 }
