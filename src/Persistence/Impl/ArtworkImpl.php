@@ -46,7 +46,7 @@ class ArtworkImpl extends DBO implements ArtworkStore {
 
     protected function fetchImage($url) {
         // realpath() won't work here if cacheDir doesn't already exist
-        $cacheDir = dirname(__DIR__, 2);
+        $cacheDir = dirname(__DIR__, 3);
         foreach(explode('/', self::CACHE_DIR) as $dir)
             $cacheDir .= DIRECTORY_SEPARATOR . $dir;
 
@@ -221,7 +221,7 @@ class ArtworkImpl extends DBO implements ArtworkStore {
             $stmt = $this->prepare($query);
             $stmt->bindValue(1, $tag);
             if($stmt->execute() && $image['image_uuid']) {
-                $cacheDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR;
+                $cacheDir = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR;
                 $path = $cacheDir . $this->getCachePath($image['image_uuid']);
                 unlink(realpath($path));
             }
@@ -239,7 +239,7 @@ class ArtworkImpl extends DBO implements ArtworkStore {
             $stmt = $this->prepare($query);
             $stmt->bindValue(1, $artist);
             if($stmt->execute() && $image['image_uuid']) {
-                $cacheDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR;
+                $cacheDir = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR;
                 $path = $cacheDir . $this->getCachePath($image['image_uuid']);
                 unlink(realpath($path));
             }
@@ -250,7 +250,7 @@ class ArtworkImpl extends DBO implements ArtworkStore {
 
     public function expireCache($days=10, $expireAlbums=false) {
         $count = 0;
-        $cacheDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR;
+        $cacheDir = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR;
 
         $query = "SELECT image_uuid FROM artwork " .
                  "LEFT JOIN artistmap ON artistmap.image_id = artwork.id " .
