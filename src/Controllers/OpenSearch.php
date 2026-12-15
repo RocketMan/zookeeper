@@ -24,15 +24,17 @@
 
 namespace ZK\Controllers;
 
+use ZK\Engine\RequestContext;
 
 class OpenSearch implements Controller {
     public function __construct(
+        protected RequestContext $requestContext,
         protected TemplateFactoryXML $templateFactory,
     ) {}
 
     public function processRequest() {
         $template = $this->templateFactory->load('opensearch.xml');
-        $response = $this->templateFactory->getResponse();
+        $response = $this->requestContext->getResponse();
         $response->addHeader("Content-type", "text/xml; charset=UTF-8");
         $response->setContent($template->render());
     }
