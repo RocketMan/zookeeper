@@ -35,34 +35,41 @@ interface Response {
      * set the response body content, replacing any existing
      */
     public function setContent(string $content): static;
+
     /**
      * get the response body content
      */
     public function getContent(): string;
+
     /**
      * set the HTTP status code for the response
      */
     public function setStatusCode(int $statusCode): static;
+
     /**
      * get the HTTP status code
      */
     public function getStatusCode(): int;
+
     /**
      * adds or replaces the specified headers
      *
      * header names are case-insensitive.  existing values are replaced.
      */
     public function addHeaders(array $headers): static;
+
     /**
      * add or replace the specified header
      *
      * header names are case-insensitive.  an existing header of the same name is replaced.
      */
     public function addHeader(string $name, string $value): static;
+
     /**
      * get the response headers
      */
     public function getHeaders(): array;
+
     /**
      * sets a cookie to be included in the response
      *
@@ -70,14 +77,17 @@ interface Response {
      * of PHP's `setcookie()` function.
      */
     public function setCookie(string $name, string $value, mixed $options = 0): static;
+
     /**
      * deletes a cookie by instructing the client to expire it
      */
     public function deleteCookie(string $name): static;
+
     /**
      * gets the cookies to be included in the response
      */
     public function getCookies(): array;
+
     /**
      * redirects client to the specified url
      *
@@ -87,6 +97,7 @@ interface Response {
      * if no status code is supplied, status code of 307 is used
      */
     public function doHttpRedirect(string $url, array $params = [], ?int $code = null): void;
+
     /**
      * sends the response headers and body to the client
      *
