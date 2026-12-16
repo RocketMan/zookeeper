@@ -51,7 +51,7 @@ class Redirector implements Dispatcher {
         $p = $url->getPath();
         $p .= ltrim($path, '/');
 
-        $this->requestContext->getRequest()->doHttpRedirect(
+        $this->requestContext->getResponse()->doHttpRedirect(
             $url->withPath($p)->__toString(),
             [],
             $this->requestContext->getRequest()->getAttribute('code'),
