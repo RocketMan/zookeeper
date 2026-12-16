@@ -34,14 +34,15 @@ Zookeeper APIs follow the JSON:API standard.  More information about
 The following is an overview of the source code directory structure:
 
     project-root/
-        assets/css/
-            CSS assets.  These files are automatically whitespace
-            compressed upon delivery.
+        assets/
+            css/
+                CSS assets.  These files are automatically whitespace
+                compressed upon delivery.
 
-        assets/js/
-            JavaScript assets.  These are the client (browser) resident
-            components of the UI.  The files are automatically minified
-            and source maps generated upon delivery.
+            js/
+                JavaScript assets.  These are the client (browser) resident
+                components of the UI.  The files are automatically minified
+                and source maps generated upon delivery.
 
         config/
             Application configuration data.
@@ -73,93 +74,94 @@ The following is an overview of the source code directory structure:
         img/
             image files
 
-        src/API/
-            JSON:API implementation.
+        src/
+            API/
+                JSON:API implementation.
 
-        src/Controllers/
-            Controllers are responsible for processing requests
-            that are received by the application.  Controllers are
-            instantiated and invoked by the Dispatcher, whose
-            operation is specified via metadata in
-            config/controller_config.php.
+            Controllers/
+                Controllers are responsible for processing requests
+                that are received by the application.  Controllers are
+                instantiated and invoked by the Dispatcher, whose
+                operation is specified via metadata in
+                config/controller_config.php.
 
-        src/Controllers/templates/default/
-            Twig templates directory for non-UI controllers.  These
-            can be replaced or extended via custom templates.
+            Controllers/templates/default/
+                Twig templates directory for non-UI controllers.  These
+                can be replaced or extended via custom templates.
 
-            The UI templates are NOT in this directory; they are
-            in ui/templates/... (see below).
+                The UI templates are NOT in this directory; they are
+                in UI/templates/... (see below).
 
-        src/Controllers/templates/_custom dir_/
-            Custom Twig templates.  _custom dir_ is specified in
-            config/config.php; by default, 'custom' is used.
+            Controllers/templates/_custom dir_/
+                Custom Twig templates.  _custom dir_ is specified in
+                config/config.php; by default, 'custom' is used.
 
-            To extend or reference a default template, you may use
-            path expressions of the form 'default/_template_',
-            where _template_ is the default template file name.
+                To extend or reference a default template, you may use
+                path expressions of the form 'default/_template_',
+                where _template_ is the default template file name.
 
-        src/Engine/
-            Application runtime infrastructure
+            Engine/
+                Application runtime infrastructure
 
-            This includes configuration and request dispatch.
-            Runtime components receive their dependencies
-            through constructor dependency injection.
+                This includes configuration and request dispatch.
+                Runtime components receive their dependencies
+                through constructor dependency injection.
 
-            Other noteworthy interfaces in engine:
-              • Config - application configuration
-              • RequestContext - current request/response and session state
-              • Zookeeper - application main class
+                Other noteworthy interfaces in Engine:
+                  • Config - application configuration
+                  • RequestContext - current request/response and session state
+                  • Zookeeper - application main class
 
-        src/Engine/impl/
-            Concrete implementations of the engine interfaces.
+            Engine/Impl/
+                Concrete implementations of the Engine interfaces.
 
-            Classes in this directory should never be referenced
-            nor accessed directly; all access should be mediated
-            through dependency injection of the respective interfaces.
+                Classes in this directory should never be referenced
+                nor accessed directly; all access should be mediated
+                through dependency injection of the respective interfaces.
 
-        src/Persistence/
-            The database object (DBO) interfaces:
-              • ArtworkStore - album and artist artwork
-              • ChartStore - rotation and charting
-              • DJStore - DJ airname management
-              • EditorStore - music library management
-              • LibraryStore - music library search
-              • PlaylistStore - DJ playlist operations
-              • ReviewStore - music review operations
-              • UserStore - user management
+            Persistence/
+                The database object (DBO) interfaces:
+                  • ArtworkStore - album and artist artwork
+                  • ChartStore - rotation and charting
+                  • DJStore - DJ airname management
+                  • EditorStore - music library management
+                  • LibraryStore - music library search
+                  • PlaylistStore - DJ playlist operations
+                  • ReviewStore - music review operations
+                  • UserStore - user management
 
-            Application components receive the interfaces they
-            need through constructor dependency injection.
+                Application components receive the interfaces they
+                need through constructor dependency injection.
 
-        src/Persistence/Impl/
-            Concrete implementations of the Persistence interfaces.
+            Persistence/Impl/
+                Concrete implementations of the Persistence interfaces.
 
-            Classes in this directory should never be referenced
-            nor accessed directly; all access should be mediated
-            through dependency injection of the respective interfaces.
+                Classes in this directory should never be referenced
+                nor accessed directly; all access should be mediated
+                through dependency injection of the respective interfaces.
 
-        src/Service/
-            Daemon-style components that run independently of web
-            requests, driven by a dedicated ReactPHP event loop.  Services
-            include push notifications and Turnstile pre-clearance.
+            Service/
+                Daemon-style components that run independently of web
+                requests, driven by a dedicated ReactPHP event loop.  Services
+                include push notifications and Turnstile pre-clearance.
 
-            All components in this directory are strictly non-blocking.
+                All components in this directory are strictly non-blocking.
 
-        src/UI/
-            Server-generated UI.  Menu items are specified in metadata,
-            via config/ui_config.php.
+            UI/
+                Server-generated UI.  Menu items are specified in metadata,
+                via config/ui_config.php.
 
-        src/UI/templates/default/
-            Twig UI templates directory.  These can be replaced or
-            extended via custom templates.
+            UI/templates/default/
+                Twig UI templates directory.  These can be replaced or
+                extended via custom templates.
 
-        src/UI/templates/_custom dir_/
-            Custom Twig templates.  _custom dir_ is specified in
-            config/config.php; by default, 'custom' is used.
+            UI/templates/_custom dir_/
+                Custom Twig templates.  _custom dir_ is specified in
+                config/config.php; by default, 'custom' is used.
 
-            To extend or reference a default template, you may use
-            path expressions of the form 'default/_template_',
-            where _template_ is the default template file name.
+                To extend or reference a default template, you may use
+                path expressions of the form 'default/_template_',
+                where _template_ is the default template file name.
 
         vendor/
             PHP Composer dependencies (not delivered from the repo)
@@ -190,9 +192,10 @@ As you contribute code, please observe the following guidelines:
   dependency injection (see above for a discussion);
 * All database access occurs within 'Persistence';
 * Code within 'Service' must be asynchronous/non-blocking;
+* Do not use PHP superglobals:  access request data via RequestContext;
 * User inputs (UI elements as well as imports) must be scrubbed for validity,
   which includes limiting the input to the size of the respective database
-  columns.  Size consts should be declared in the engine interfaces.
+  columns.  Size consts are declared in the Persistence interfaces.
 
 Questions, comments, queries, or suggestions are welcome.
 
