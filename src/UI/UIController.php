@@ -158,7 +158,7 @@ class UIController implements Controller {
         $isJson = substr($this->requestContext->getRequest()->getServerParam('HTTP_ACCEPT', ''), 0, 16) === 'application/json';
         $response = $this->requestContext->getResponse();
         $response->addHeader("X-Powered-By", Zookeeper::UA);
-        $response->addHeader("Cache-Control", "no-store");
+        $response->addHeader("Cache-Control", "no-cache");
         if ($isJson) {
             $response->addHeader("Content-Type", "application/json");
             $this->dispatch();
