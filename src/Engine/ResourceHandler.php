@@ -94,12 +94,12 @@ abstract class ResourceHandler implements Dispatcher {
     }
 
     /**
-     * get the cache-control header
+     * get response headers
      *
-     * @return string|null cache-control header or null if none (default)
+     * @return array header name-value pairs (default is empty array)
      */
-    protected function getCacheControl(): ?string {
-        return null;
+    protected function getHeaders(): array {
+        return [];
     }
 
     /**
@@ -144,9 +144,9 @@ abstract class ResourceHandler implements Dispatcher {
 
         $response->addHeader("ETag", $etag); // RFC 2616 requires ETag in 304 response
         $response->addHeader("Last-Modified", gmdate('D, d M Y H:i:s', $mtime) . " GMT");
-        $cacheControl = $this->getCacheControl();
-        if ($cacheControl !== null)
-            $response->addHeader(...array_map('trim', explode(':', $cacheControl)));
+        $headers = $this->getHeaders();
+        if ($headers)
+            $response->addHeaders($headers);
 
         if ($this->isNotModified($etag, $mtime)) {
             $response->setStatusCode(304); // Not Modified

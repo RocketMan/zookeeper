@@ -53,8 +53,10 @@ class AssetMinifier extends ResourceHandler {
         return $type;
     }
 
-    protected function getCacheControl(): ?string {
-        return "Cache-Control: public, max-age=31536000, immutable";
+    protected function getHeaders(): array {
+        return [
+            "Cache-Control" => "public, max-age=31536000, immutable",
+        ];
     }
 
     public function processRequest(): void {
