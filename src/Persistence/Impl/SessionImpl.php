@@ -52,9 +52,9 @@ class SessionImpl extends DBO implements Session {
         //
         // As the state they represent may differ between instances,
         // we must scope the session cookie to each instance.
-        $uri = $requestContext->getRequest()->getUri();
-        if(!empty($uri->getPort())) {
-            $port = $uri->getPort();
+        $request = $requestContext->getRequest();
+        $port = $request->getUri()->getPort();
+        if ($port) {
             switch($port) {
             case 80:
             case 443:
@@ -67,15 +67,15 @@ class SessionImpl extends DBO implements Session {
             }
         }
 
-        $this->secure = $requestContext->getRequest()->getClientScheme() == 'https';
+        $this->secure = $request->getClientScheme() == 'https';
 
         // we no longer accept the session ID as a request parameter;
         // it must be delievered in the request header as a cookie.
-        if($cookie = $requestContext->getRequest()->getCookie($this->sessionCookieName))
+        if($cookie = $request->getCookie($this->sessionCookieName))
             $this->validate($cookie);
-        else if($apikey = $requestContext->getRequest()->getServerParam('HTTP_X_APIKEY'))
+        else if($apikey = $request->getServerParam('HTTP_X_APIKEY'))
             $this->authorizeApiKey($apikey);
-        else if($challenge = $requestContext->getRequest()->getServerParam('HTTP_X_CHALLENGE'))
+        else if($challenge = $request->getServerParam('HTTP_X_CHALLENGE'))
             $this->challenge = $this->challenger->validate($challenge);
     }
 
