@@ -61,6 +61,9 @@ class AddManager extends MenuItem {
 
     private $focus;
     private $emitted = [];
+    private $queryParams;
+    private $postParams;
+    private $requestParams;
     private $albumAdded;
     private $editingAlbum;
     private $errorMessage;
@@ -84,6 +87,22 @@ class AddManager extends MenuItem {
                 $this->categoryMapCache = $this->chartDBO->getCategories(self::MAX_CAT_COUNT);
             return $this->categoryMapCache;
         }
+    }
+
+    protected function withRequestParams(): static {
+        $copy = clone $this;
+
+        $request = $copy->requestContext->getRequest();
+        $copy->queryParams = $request->getQueryParams();
+        $copy->postParams = $request->getPostParams();
+        $copy->requestParams = array_merge($copy->queryParams, $copy->postParams);
+
+        return $copy->withContextFrom($this);
+    }
+
+    public function process($action, $subaction) {
+        // capture temporal request parameters per invocation
+        $this->withRequestParams()->processLocal($action, $subaction);
     }
 
     public function processLocal($action, $subaction) {
@@ -169,7 +188,7 @@ class AddManager extends MenuItem {
         echo "        <TABLE CELLPADDING=2 CELLSPACING=0 BORDER=0>\n";
     
         // Artist and Album names
-        $albumrec = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $_REQUEST["tag"]);
+        $albumrec = $this->libraryDBO->search(LibraryStore::ALBUM_KEY, 0, 1, $this->requestParams["tag"]);
         if(sizeof($albumrec) > 0) {
             echo "          <TR><TD ALIGN=RIGHT>Artist:</TD><TH>" . htmlentities($albumrec[0]["artist"]) . "&nbsp;&nbsp;</TH></TR>\n";
             echo "          <TR><TD ALIGN=RIGHT>Album:</TD><TH>" . htmlentities($albumrec[0]["album"]) . "&nbsp;&nbsp;</TH></TR>\n";
@@ -187,8 +206,8 @@ class AddManager extends MenuItem {
     }
 
     public function panelAddPull($validate) {
-        $adddate = $_REQUEST["adddate"] ?? '';
-        $pulldate = $_REQUEST["pulldate"] ?? '';
+        $adddate = $this->requestParams["adddate"] ?? '';
+        $pulldate = $this->requestParams["pulldate"] ?? '';
 
         if($validate) {
             if (!$this->isValidYMD($adddate) || !$this->isValidYMD($pulldate)) {
@@ -227,7 +246,7 @@ class AddManager extends MenuItem {
     
     public function panelAID($validate) {
         // Check to ensure AID is numeric
-        $aid = $_REQUEST["aid"] ?? '';
+        $aid = $this->requestParams["aid"] ?? '';
         $temp = (float)$aid;
         $temp = (string)$temp;
     
@@ -255,7 +274,7 @@ class AddManager extends MenuItem {
     
     public function panelTag($validate) {
         // Check to ensure tag is numeric
-        $tag = $_REQUEST["tag"] ?? '';
+        $tag = $this->requestParams["tag"] ?? '';
         $temp = (float)$tag;
         $temp = (string)$temp;
     
@@ -288,7 +307,7 @@ class AddManager extends MenuItem {
     }
     
     public function panelCats($validate) {
-        $catlist = $_REQUEST["catlist"] ?? '';
+        $catlist = $this->requestParams["catlist"] ?? '';
     
         if($validate)
             return true;
@@ -328,19 +347,19 @@ class AddManager extends MenuItem {
     }
     
     public function panelSummary($validate) {
-        $adddate = $_REQUEST["adddate"];
-        $pulldate = $_REQUEST["pulldate"];
-        $aid = $_REQUEST["aid"];
-        $tag = $_REQUEST["tag"];
-        $artist = $_REQUEST["artist"];
-        $album = $_REQUEST["album"];
+        $adddate = $this->requestParams["adddate"];
+        $pulldate = $this->requestParams["pulldate"];
+        $aid = $this->requestParams["aid"];
+        $tag = $this->requestParams["tag"];
+        $artist = $this->requestParams["artist"];
+        $album = $this->requestParams["album"];
     
         if($validate && $this->requestContext->getRequest()->getMethod() == 'POST') {
             // Add the album
             $emitted = false;
             $catstr = "";
             for($i=0; $i<self::MAX_CAT_COUNT; $i++)
-                if(!empty($_POST["cat".$i])) {
+                if(!empty($this->postParams["cat".$i])) {
                     if($emitted) $catstr .= ",";
                     $catstr .= (string)($i+1);
                     $emitted = true;
@@ -352,7 +371,7 @@ class AddManager extends MenuItem {
                 for($i=0; $i<self::MAX_CAT_COUNT; $i++)
                     $this->skipVar("cat".$i);
                 $this->emitHidden("catlist", $catstr);
-                $_REQUEST["aid"] = "";
+                $this->requestParams["aid"] = "";
                 $this->albumAdded = true;
                 return true;
             } else {
@@ -370,7 +389,7 @@ class AddManager extends MenuItem {
             <TR><TD ALIGN=RIGHT>Categories:</TD><TD ALIGN=LEFT><?php 
         $emitted = false;
         for($i=0; $i<self::MAX_CAT_COUNT; $i++)
-            if(!empty($_POST["cat".$i])) {
+            if(!empty($this->postParams["cat".$i])) {
                 if($emitted) echo ", ";
                 echo htmlentities(stripslashes($this->categoryMap[$i]["name"]));
                 $emitted = true;
@@ -393,15 +412,15 @@ class AddManager extends MenuItem {
         $post = $this->requestContext->getRequest()->getMethod() == "POST";
     
         if($post)
-            $_POST[$name] = $value;
+            $this->postParams[$name] = $value;
         else
-            $_GET[$name] = $value;
+            $this->queryParams[$name] = $value;
     }
     
     private function emitVars() {
         $post = $this->requestContext->getRequest()->getMethod() == "POST";
     
-        foreach($post?$_POST:$_GET as $key => $value)
+        foreach($post ? $this->postParams : $this->queryParams as $key => $value)
             if(empty($this->emitted[$key]))
                  echo "    <INPUT TYPE=HIDDEN NAME=$key VALUE=\"" . htmlentities(stripslashes($value)) . "\">\n";
     }
@@ -445,7 +464,7 @@ class AddManager extends MenuItem {
     }
     
     public function addManagerAdd() {
-        $seq = $_REQUEST["seq"] ?? '';
+        $seq = $this->requestParams["seq"] ?? '';
     
         // We're always going to make two passes:
         //    Pass 1:  Call step $seq to validate
@@ -483,20 +502,20 @@ class AddManager extends MenuItem {
     }
     
     public function panelSummaryEdit($validate) {
-        $adddate = $_REQUEST["adddate"];
-        $pulldate = $_REQUEST["pulldate"];
-        $id = $_REQUEST["id"];
-        $aid = $_REQUEST["aid"];
-        $tag = $_REQUEST["tag"];
-        $artist = $_REQUEST["artist"];
-        $album = $_REQUEST["album"];
+        $adddate = $this->requestParams["adddate"];
+        $pulldate = $this->requestParams["pulldate"];
+        $id = $this->requestParams["id"];
+        $aid = $this->requestParams["aid"];
+        $tag = $this->requestParams["tag"];
+        $artist = $this->requestParams["artist"];
+        $album = $this->requestParams["album"];
     
         if($validate && $this->requestContext->getRequest()->getMethod() == 'POST') {
             // Add the album
             $emitted = false;
             $catstr = "";
             for($i=0; $i<self::MAX_CAT_COUNT; $i++)
-                if(!empty($_POST["cat".$i])) {
+                if(!empty($this->postParams["cat".$i])) {
                     if($emitted) $catstr .= ",";
                     $catstr .= (string)($i+1);
                     $emitted = true;
@@ -518,7 +537,7 @@ class AddManager extends MenuItem {
             <TR><TD ALIGN=RIGHT>Categories:</TD><TD ALIGN=LEFT><?php 
         $emitted = false;
         for($i=0; $i<self::MAX_CAT_COUNT; $i++)
-            if(!empty($_POST["cat".$i])) {
+            if(!empty($this->postParams["cat".$i])) {
                 if($emitted) echo ", ";
                 echo htmlentities(stripslashes($this->categoryMap[$i]["name"]));
                 $emitted = true;
@@ -530,14 +549,14 @@ class AddManager extends MenuItem {
     }
     
     public function addManagerEdit() {
-        $id = $_REQUEST["id"];
-        $seq = $_REQUEST["seq"] ?? '';
+        $id = $this->requestParams["id"];
+        $seq = $this->requestParams["seq"] ?? '';
     
-        $aid = $_REQUEST["aid"] ?? '';
-        $tag = $_REQUEST["tag"] ?? '';
-        $adddate = $_REQUEST["adddate"] ?? '';
-        $pulldate = $_REQUEST["pulldate"] ?? '';
-        $catlist = $_REQUEST["catlist"] ?? '';
+        $aid = $this->requestParams["aid"] ?? '';
+        $tag = $this->requestParams["tag"] ?? '';
+        $adddate = $this->requestParams["adddate"] ?? '';
+        $pulldate = $this->requestParams["pulldate"] ?? '';
+        $catlist = $this->requestParams["catlist"] ?? '';
     
         // We're always going to make two passes:
         //    Pass 1:  Call step $seq to validate
@@ -564,11 +583,11 @@ class AddManager extends MenuItem {
                 // Pull in the values for this album
                 $row = $this->chartDBO->getAlbum($id);
                 if($row) {
-                    $_REQUEST["aid"] = $row["afile_number"];
-                    $_REQUEST["tag"] = $row["tag"];
-                    $_REQUEST["adddate"] = $row["adddate"];
-                    $_REQUEST["pulldate"] = $row["pulldate"];
-                    $_REQUEST["catlist"] = $row["category"];
+                    $this->requestParams["aid"] = $row["afile_number"];
+                    $this->requestParams["tag"] = $row["tag"];
+                    $this->requestParams["adddate"] = $row["adddate"];
+                    $this->requestParams["pulldate"] = $row["pulldate"];
+                    $this->requestParams["catlist"] = $row["category"];
                     $this->emitHidden("tag", $row["tag"]);
                     $this->emitHidden("adddate", $row["adddate"]);
                     $this->emitHidden("pulldate", $row["pulldate"]);
@@ -601,7 +620,7 @@ class AddManager extends MenuItem {
     }
     
     public function addManagerDel() {
-        $id = $_REQUEST["id"];
+        $id = $this->requestParams["id"];
 
         // Setup the date for AddManagerShowAdd() redisplay
         $row = $this->chartDBO->getAlbum($id);
@@ -613,16 +632,16 @@ class AddManager extends MenuItem {
     }
     
     public function addManagerCats() {
-        $seq = $_REQUEST["seq"] ?? '';
+        $seq = $this->requestParams["seq"] ?? '';
         $this->addVar('seq', $seq);
 
         if($seq == "update" && $this->requestContext->getRequest()->getMethod() == 'POST') {
             $success = true;
             for($i=1; $success && $i<=self::MAX_CAT_COUNT; $i++) {
-                $name = $_POST["name".$i];
-                $code = $_POST["code".$i];
-                $dir = $_POST["dir".$i];
-                $email = $_POST["email".$i];
+                $name = $this->postParams["name".$i];
+                $code = $this->postParams["code".$i];
+                $dir = $this->postParams["dir".$i];
+                $email = $this->postParams["email".$i];
                 $success &= $this->chartDBO->updateCategory($i, $name, $code, $dir, $email);
             }
             $this->addVar('success', $success);
@@ -634,9 +653,9 @@ class AddManager extends MenuItem {
     
     public function addManagerEMail() {
         $instance_chartman = $this->config->get('email.chartman');
-        $date = $_REQUEST["date"];
-        $address = $_REQUEST["address"] ?? '';
-        $format = $_REQUEST["format"] ?? '';
+        $date = $this->requestParams["date"];
+        $address = $this->requestParams["address"] ?? '';
+        $format = $this->requestParams["format"] ?? '';
     
     
         list($y,$m,$d) = explode("-", $date);
