@@ -40,7 +40,7 @@ class SafeSession {
     }
 }
 
-class LazyLoadParams {
+class LazyLoadConfig {
     /**
      * list of Config keys safe for templates
      */
@@ -58,7 +58,6 @@ class LazyLoadParams {
         'urls',
     ];
 
-    public $request; // explicit, as we assign by reference later
     private $params = [];
 
     public function __construct(
@@ -81,10 +80,25 @@ class LazyLoadParams {
     }
 }
 
+class LazyLoadRequest {
+    public function __construct(
+        protected RequestContext $context,
+    ) {}
+
+    public function __isset($name) {
+        return $this->context->getRequest()->hasRequestParam($name);
+    }
+
+    public function __get($name) {
+        return $this->context->getRequest()->getRequestParam($name);
+    }
+}
+
 class TemplateFactoryContext {
     public function __construct(
         public SafeSession $safeSession,
-        public LazyLoadParams $lazyLoadParams,
+        public LazyLoadConfig $lazyLoadConfig,
+        public LazyLoadRequest $lazyLoadRequest,
         public Config $config,
         public LoggerInterface $logger,
     ) {}

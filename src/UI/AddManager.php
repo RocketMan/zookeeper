@@ -127,7 +127,7 @@ class AddManager extends MenuItem {
     }
     
     public function addManagerMain() {
-        switch($_REQUEST["op"] ?? '') {
+        switch($this->requestContext->getRequest()->getRequestParam("op")) {
         case "edit":
             $this->addManagerEdit();
             break;
@@ -144,19 +144,20 @@ class AddManager extends MenuItem {
         }
     }
     
-    public function addManagerShowAdd() {
-        $date = $_REQUEST["date"] ?? "";
+    public function addManagerShowAdd($date = null) {
+        $date ??= $this->requestContext->getRequest()->getRequestParam("date");
         $records = $this->chartDBO->getAddDates(52)->asArray();
         $this->addVar('adddates', $records);
 
         if(count($records) && !array_reduce($records, function($carry, $item) use($date) {
             return $carry |= $item['adddate'] == $date;
         }, false))
-            $_REQUEST['date'] = $date = $records[0]['adddate'];
+            $date = $records[0]['adddate'];
 
         if($date) {
             $records = $this->chartDBO->getAdd($date);
             $this->addManagerEmitAlbums($records, "adds");
+            $this->addVar('seldate', $date);
             $this->setTemplate('currents/adds.html');
         }
     }
@@ -578,8 +579,7 @@ class AddManager extends MenuItem {
     
             if($seq == "fin") {
                 echo "<P><FONT CLASS=\"header\">Album updated!</FONT></P>\n";
-                $_REQUEST["date"] = $adddate;
-                $this->addManagerShowAdd();
+                $this->addManagerShowAdd($adddate);
                 return;
             }
     
@@ -602,16 +602,14 @@ class AddManager extends MenuItem {
     
     public function addManagerDel() {
         $id = $_REQUEST["id"];
-    
+
         // Setup the date for AddManagerShowAdd() redisplay
         $row = $this->chartDBO->getAlbum($id);
-        if($row) {
-            $_REQUEST["date"] = $row["adddate"];
-        }
+        $date = $row ? $row["adddate"] : null;
     
         if($id && $this->requestContext->getRequest()->getMethod() == 'POST')
             $this->chartDBO->deleteAlbum($id);
-        $this->addManagerShowAdd();
+        $this->addManagerShowAdd($date);
     }
     
     public function addManagerCats() {
@@ -823,7 +821,7 @@ class AddManager extends MenuItem {
         $dates = $this->chartDBO->getChartDates(52)->asArray();
         $this->addVar('dates', $dates);
         $first = count($dates) ? $dates[0]['week'] : null;
-        $date = $_REQUEST["date"] ?? $first;
+        $date = $this->requestContext->getRequest()->getRequestParam("date", $first);
         $this->addVar('seldate', $date);
         $this->setTemplate('currents/activity.html');
 

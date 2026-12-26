@@ -5,7 +5,7 @@
         Adds for:
         <select name=date style='display: none'>
 {% for date in adddates %}
-  {%~ set selected = app.request.date == date.adddate %}
+  {%~ set selected = seldate == date.adddate %}
           <option value='{{ date.adddate }}' {{ selected ? 'selected' }}>{{ date.adddate }}
 {% endfor %}
         </select>

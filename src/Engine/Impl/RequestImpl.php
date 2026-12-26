@@ -127,6 +127,11 @@ class RequestImpl implements Request {
         return $this->postParams[$key] ?? $default;
     }
 
+    public function hasRequestParam(string $key): bool {
+        return array_key_exists($key, $this->postParams)
+            || array_key_exists($key, $this->queryParams);
+    }
+
     public function getRequestParam(string $key, ?string $default = null): ?string {
         return array_key_exists($key, $this->postParams)
                 ? $this->postParams[$key]

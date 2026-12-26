@@ -107,6 +107,14 @@ interface Request {
     public function getPostParam(string $key, ?string $default = null): ?string;
 
     /**
+     * check for existence of a request parameter
+     *
+     * @param string $key parameter name to test
+     * @return bool true if key exists, false otherwise
+     */
+    public function hasRequestParam(string $key): bool;
+
+    /**
      * get the specified request parameter
      *
      * obtains parameter from either the query string or form

@@ -32,8 +32,8 @@ class TemplateFactory {
         string $templateRoot,
         TemplateFactoryContext $context,
     ) {
-        $this->app = $context->lazyLoadParams;
-        $this->app->request = &$_REQUEST;
+        $this->app = $context->lazyLoadConfig;
+        $this->app->request = $context->lazyLoadRequest;
         $this->app->session = $context->safeSession;
         $this->app->sso = !empty($context->config->get('sso.client_id'));
         $this->app->version = Zookeeper::VERSION;
