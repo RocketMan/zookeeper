@@ -236,7 +236,7 @@ class Reviews implements RequestHandlerInterface {
         if($this->reviewDBO->insertReview($tag, $private, $airname, $review, $user))
             return new CreatedResponse($this->request->getBaseUrl(Reviews::class)."review/{$this->reviewDBO->lastInsertId()}");
 
-        throw new \Exception("creation failed");
+        throw new JsonApiException("creation failed");
     }
 
     public function patchResource(RequestInterface $request): ResponseInterface {
@@ -269,7 +269,7 @@ class Reviews implements RequestHandlerInterface {
         if($this->reviewDBO->updateReview($tag, $private, $airname, $review, $user))
             return new EmptyResponse();
 
-        throw new \Exception("update failed");
+        throw new JsonApiException("update failed");
     }
 
     public function deleteResource(RequestInterface $request): ResponseInterface {

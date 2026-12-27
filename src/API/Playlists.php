@@ -125,7 +125,7 @@ class Playlists implements RequestHandlerInterface {
             if(!$key || $key == "self")
                 $key = $this->request->getSession()->getUser();
             if(!$key)
-                throw new \InvalidArgumentException("Must supply value for user filter");
+                throw new BadRequestException("Must supply value for user filter");
             if($request->hasFilter("deleted") &&
                     $request->filterValue("deleted")) {
                 $rows = $this->playlistDBO->getListsSelDeleted($key, $offset, $limit);
@@ -139,7 +139,7 @@ class Playlists implements RequestHandlerInterface {
             return [ $count, $result ];
         case "airname.id":
             if(!$key)
-                throw new \InvalidArgumentException("Must supply value for airname.id filter");
+                throw new BadRequestException("Must supply value for airname.id filter");
             $rows = $this->playlistDBO->getPlaylistsByAirname($key, $offset, $limit);
             $count = $this->playlistDBO->getPlaylistsByAirnameCount($key);
             $result = $rows->asArray();
@@ -468,17 +468,17 @@ class Playlists implements RequestHandlerInterface {
     private function validateTime($time) {
         $timeAr = explode('-', $time);
         if(sizeof($timeAr) != 2)
-            throw new \InvalidArgumentException("time is invalid");
+            throw new BadRequestException("time is invalid");
 
         $start = \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT, "2019-01-01 " . $timeAr[0]);
         $end =  \DateTime::createFromFormat(PlaylistStore::TIME_FORMAT, "2019-01-01 " . $timeAr[1]);
         if(!$start || !$end)
-            throw new \InvalidArgumentException("time is invalid");
+            throw new BadRequestException("time is invalid");
         if($end < $start)
             $end->modify('+1 day');
         $minutes = ($end->getTimestamp() - $start->getTimestamp()) / 60;
         if($minutes < PlaylistStore::MIN_SHOW_LEN || $minutes > PlaylistStore::MAX_SHOW_LEN)
-            throw new \InvalidArgumentException("Invalid time range (min " . PlaylistStore::MIN_SHOW_LEN . " minutes, max " . (PlaylistStore::MAX_SHOW_LEN / 60) . " hours)");
+            throw new BadRequestException("Invalid time range (min " . PlaylistStore::MIN_SHOW_LEN . " minutes, max " . (PlaylistStore::MAX_SHOW_LEN / 60) . " hours)");
     }
 
     private function validateUsualSlot($date, $time) {
@@ -504,7 +504,7 @@ class Playlists implements RequestHandlerInterface {
             $origin = $show->relationships()->get("origin")->related()->first("show")->id();
             $list = $papi->getPlaylist($origin);
             if(!$list || !$session->isAuth("v") && $user != $list["dj"])
-                throw new \InvalidArgumentException("origin is invalid");
+                throw new BadRequestException("origin is invalid");
 
             // ascend the origin list
             $topOrigin = $list;
@@ -521,7 +521,7 @@ class Playlists implements RequestHandlerInterface {
 
         list($year, $month, $day) = explode("-", $date = $attrs->getRequired("date"));
         if(!checkdate($month, $day, $year))
-            throw new \InvalidArgumentException("date is invalid");
+            throw new BadRequestException("date is invalid");
 
         if($request->requestBody()->metaInformation()->getOptional("requireUsualSlot"))
             $this->validateUsualSlot($date, $time); // raises exception on invalid
@@ -538,7 +538,7 @@ class Playlists implements RequestHandlerInterface {
                     $aid = $this->djDBO->lastInsertId();
                 } else {
                     $aid = $this->djDBO->getAirname($airname);
-                    throw new \InvalidArgumentException($aid ? "DJ name is already in use by another DJ" : "DJ name is invalid");
+                    throw new BadRequestException($aid ? "DJ name is already in use by another DJ" : "DJ name is invalid");
                 }
             }
         }
@@ -547,11 +547,11 @@ class Playlists implements RequestHandlerInterface {
             // duplicate an existing playlist
             $fromTime = $show->metaInformation()->getOptional("fromtime");
             if($fromTime && !preg_match('/^\d{4}(\-\d{4})?$/', $fromTime))
-                throw new \Exception("fromtime invalid");
+                throw new BadRequestException("fromtime invalid");
 
             $playlist = $papi->duplicatePlaylist($origin, $fromTime);
             if(!$playlist)
-                throw new \Exception("duplication failed");
+                throw new JsonApiException("duplication failed");
 
             if($session->isAuth("v") && $user != $list["dj"]) {
                 $papi->reparentPlaylist($playlist, $user);
@@ -636,7 +636,7 @@ class Playlists implements RequestHandlerInterface {
             return new CreatedResponse($this->request->getBaseUrl(Playlists::class)."playlist/$playlist");
         }
 
-        throw new \Exception("creation failed");
+        throw new JsonApiException("creation failed");
     }
 
     public function patchResource(RequestInterface $request): ResponseInterface {
@@ -666,7 +666,7 @@ class Playlists implements RequestHandlerInterface {
         if($attrs->has("date")) {
             list($year, $month, $day) = explode("-", $date = $attrs->getRequired("date"));
             if(!checkdate($month, $day, $year))
-                throw new \InvalidArgumentException("date is invalid");
+                throw new BadRequestException("date is invalid");
         } else
             $date = $list['showdate'];
 
@@ -693,7 +693,7 @@ class Playlists implements RequestHandlerInterface {
                             $aid = $this->djDBO->lastInsertId();
                         } else {
                             $aid = $this->djDBO->getAirname($airname);
-                            throw new \InvalidArgumentException($aid ? "DJ name is already in use by another DJ" : "DJ name is invalid");
+                            throw new BadRequestException($aid ? "DJ name is already in use by another DJ" : "DJ name is invalid");
                         }
                     }
                 }
@@ -835,7 +835,7 @@ class Playlists implements RequestHandlerInterface {
         }
 
         if($invalid)
-            throw new \InvalidArgumentException("missing required field");
+            throw new BadRequestException("missing required field");
 
         $autoTimestamp = false;
         $created = $entry->getCreated();
@@ -851,11 +851,11 @@ class Playlists implements RequestHandlerInterface {
                 if($stamp)
                     $entry->setCreated($created = $stamp->format(PlaylistStore::TIME_FORMAT_SQL));
                 else
-                    throw new \InvalidArgumentException("Time is outside show start/end times");
+                    throw new BadRequestException("Time is outside show start/end times");
             } catch(\Exception $e) {
                 throw $e;
             } catch(\Throwable $e) {
-                throw new \InvalidArgumentException("Time is invalid");
+                throw new BadRequestException("Time is invalid");
             }
         } else
             $entry->setCreated(null);
@@ -984,11 +984,11 @@ class Playlists implements RequestHandlerInterface {
                 if($stamp)
                     $entry->setCreated($stamp->format(PlaylistStore::TIME_FORMAT_SQL));
                 else
-                    throw new \InvalidArgumentException("Time is outside show start/end times");
+                    throw new BadRequestException("Time is outside show start/end times");
             } catch(\Exception $e) {
                 throw $e;
             } catch(\Throwable $e) {
-                throw new \InvalidArgumentException("Time is invalid");
+                throw new BadRequestException("Time is invalid");
             }
         }
 

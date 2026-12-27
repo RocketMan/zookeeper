@@ -30,6 +30,7 @@ use ZK\Persistence\LibraryStore;
 use ZK\Persistence\ReviewStore;
 
 use Enm\JsonApi\Exception\BadRequestException;
+use Enm\JsonApi\Exception\JsonApiException;
 use Enm\JsonApi\Exception\ResourceNotFoundException;
 use Enm\JsonApi\Model\Document\Document;
 use Enm\JsonApi\Model\Request\RequestInterface;
@@ -262,7 +263,7 @@ class Albums implements RequestHandlerInterface {
             if($attrs->has($field[0]) || $required) {
                 $val = $attrs->getRequired($field[0]);
                 if(!isset($field[1][$val]))
-                    throw new \InvalidArgumentException("Value $val is not defined for property {$field[0]}");
+                    throw new BadRequestException("Value $val is not defined for property {$field[0]}");
                 $album[$field[0]] = $field[1][$val];
             }
 
@@ -557,7 +558,7 @@ class Albums implements RequestHandlerInterface {
         if($this->editorDBO->enqueueTag($tag, $user))
             return new EmptyResponse();
 
-        throw new \Exception("enqueue failed");
+        throw new JsonApiException("enqueue failed");
     }
 
     public function removeRelatedResources(RequestInterface $request): ResponseInterface {
@@ -568,7 +569,7 @@ class Albums implements RequestHandlerInterface {
         if($this->editorDBO->dequeueTag($tag, $this->request->getSession()->getUser()))
             return new EmptyResponse();
 
-        throw new \Exception("dequeue failed");
+        throw new JsonApiException("dequeue failed");
     }
 
     public function replaceRelatedResources(RequestInterface $request): ResponseInterface {

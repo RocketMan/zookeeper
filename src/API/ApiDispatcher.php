@@ -29,15 +29,18 @@ use ZK\Engine\RequestContext;
 use ZK\Engine\Zookeeper;
 
 use DI\Container;
+use Enm\JsonApi\Exception\JsonApiException;
 use GuzzleHttp\Psr7\Uri;
+use Psr\Log\LoggerInterface;
 
 class ApiDispatcher implements Dispatcher {
     private const CORS_METHODS = "GET, HEAD, POST, PATCH, DELETE";
     private const CORS_MAX_AGE = 3600;
 
     public function __construct(
-        protected LazyApiConfig $config,
         protected Container $container,
+        protected LazyApiConfig $config,
+        protected LoggerInterface $logger,
         protected RequestContext $requestContext,
     ) {}
 
@@ -88,8 +91,18 @@ class ApiDispatcher implements Dispatcher {
                 null);
 
             $response = $apiServer->handleRequest($request);
-        } catch(\Exception $e) {
+        } catch(JsonApiException $e) {
             $response = $apiServer->handleException($e);
+        } catch(\Throwable $e) {
+            $errorId = strtoupper(substr(bin2hex(random_bytes(4)), 0, 5));
+
+            $this->logger->error("[$errorId]: " . $e->getMessage());
+
+            $response = $apiServer->handleException(
+                new \Exception("Unable to process request [$errorId]")
+            );
+
+            $response->headers()->set("X-Request-Error-ID", $errorId);
         }
 
         $contextResponse = $this->requestContext->getResponse();
