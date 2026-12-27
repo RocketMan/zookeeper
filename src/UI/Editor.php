@@ -39,6 +39,7 @@ use ZK\UI\UICommon as UI;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\ServerRequest;
 use GuzzleHttp\RequestOptions;
+use Psr\Log\LoggerInterface;
 
 class Editor extends MenuItem {
     const DISCOGS_BASE = "https://www.discogs.com";
@@ -176,6 +177,7 @@ class Editor extends MenuItem {
         protected EditorStore $editorDBO,
         protected ArtworkStore $imageDBO,
         protected LibraryStore $libraryDBO,
+        protected LoggerInterface $logger,
         protected Zookeeper $theApp,
     ) {
         parent::__construct($requestContext, $templateFactory);
@@ -403,7 +405,7 @@ class Editor extends MenuItem {
                 if(sizeof($printers) > 1) {
                     if($probe)
                         return "";
-                    error_log("getPrinterQueue: multiple printers defined but none selected");
+                    $this->logger->error("multiple printers defined but none selected");
                 }
                 $queue = $printers[0]['queue'];
             }
@@ -432,7 +434,7 @@ class Editor extends MenuItem {
             $queue = $this->requestParams['printqueue'] ?? "";
             if(!$queue || sizeof($printers) == 1) {
                 if(sizeof($printers) > 1)
-                    error_log("getPrinterInfo: multiple printers defined but none selected");
+                    $this->logger->error("multiple printers defined but none selected");
                 $info = $printers[0];
             } else {
                 foreach($printers as $printer) {
@@ -1019,7 +1021,7 @@ class Editor extends MenuItem {
             $this->skipVar("imageUrl");
             $this->skipVar("infoUrl");
         } catch (\Throwable $t) {
-            error_log(t->getMessage());
+            $this->logger->error(t->getMessage());
             return false;
         }
 
@@ -1039,7 +1041,7 @@ class Editor extends MenuItem {
                 $this->requestParams["selpubkey"] = $label["pubkey"];
             $this->requestParams["search"] = $this->requestParams["name"] ?? '';
         } catch (\Throwable $t) {
-            error_log(t->getMessage());
+            $this->logger->error(t->getMessage());
             return false;
         }
 

@@ -37,6 +37,7 @@ use ZK\UI\UICommon as UI;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\RequestOptions;
+use Psr\Log\LoggerInterface;
 
 use JSMin\JSMin;
 
@@ -73,6 +74,7 @@ class Reviews extends MenuItem {
         protected DJStore $djDBO,
         protected UserStore $userDBO,
         protected LibraryStore $libraryDBO,
+        protected LoggerInterface $logger,
         protected ArtworkStore $imageDBO,
     ) {
         parent::__construct($requestContext, $templateFactory);
@@ -324,9 +326,9 @@ class Reviews extends MenuItem {
             $body = $response->getBody()->getContents();
             $json = json_decode($body);
             if(!$json->ok)
-                error_log("claimReview: $body");
+                $this->logger->error($body);
         } catch(\Exception $e) {
-            error_log("claimReview: " . $e->getMessage());
+            $this->logger->error($e->getMessage());
         }
     }
 
@@ -446,9 +448,9 @@ class Reviews extends MenuItem {
                     $reviewApi->setExportId($tag, $user, $exportid);
                 }
             } else
-                error_log("postReview: $body");
+                $this->logger->error($body);
         } catch(\Exception $e) {
-            error_log("postReview: " . $e->getMessage());
+            $this->logger->error($e->getMessage());
         }
     }
 
@@ -480,9 +482,9 @@ class Reviews extends MenuItem {
             $body = $response->getBody()->getContents();
             $json = json_decode($body);
             if(!$json->ok)
-                error_log("unpostReview: $body");
+                $this->logger->error($body);
         } catch(\Exception $e) {
-            error_log("unpostReview: " . $e->getMessage());
+            $this->logger->error($e->getMessage());
         }
     }
 
