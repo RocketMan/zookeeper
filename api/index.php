@@ -88,11 +88,15 @@ function serveRequest() {
     } catch(JsonApiException $e) {
         $response = $apiServer->handleException($e);
     } catch(\Throwable $e) {
-        error_log($e->getMessage());
+        $errorId = strtoupper(substr(bin2hex(random_bytes(4)), 0, 5));
+
+        error_log("[$errorId]: " . $e->getMessage());
 
         $response = $apiServer->handleException(
-            new \Exception("Internal Server Error")
+            new \Exception("Unable to process request [$errorId]")
         );
+
+        $response->headers()->set("X-Request-Error-ID", $errorId);
     }
 
     header("HTTP/1.1 ".$response->status());
