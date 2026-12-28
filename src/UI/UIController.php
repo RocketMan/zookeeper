@@ -54,14 +54,15 @@ class MenuEntry {
     }
 }
 
-class UIController implements Controller {
-    protected $ssoUser;
-    protected $dn;
-    protected $menu;
-    protected $action;
-    protected $subaction;
+class RequestState {
+    public string $action;
+    public string $subaction;
+    public bool $ssoUser;
+    public ?string $dn;
+}
 
-    protected ?MenuItem $menuItem = null;
+class UIController implements Controller {
+    protected $menu;
 
     public function __construct(
         protected RequestContext $requestContext,
@@ -72,7 +73,13 @@ class UIController implements Controller {
         protected Editor $editor,
         protected Config $config,
         protected UserStore $userDBO,
-    ) {}
+    ) {
+        // UI configuration
+        $this->menu = $config->withConfigFrom('ui_config', 'menu');
+        $customMenu = $config->get('custom_menu');
+        if ($customMenu)
+            $this->menu = $this->menu->merge($customMenu);
+    }
 
     /**
      * return menu item that matches the specified action
@@ -90,8 +97,8 @@ class UIController implements Controller {
     /**
      * dispatch action to the appropriate menu item/command target
      */
-    public function dispatch() {
-        $item = $this->match($this->action);
+    public function dispatch($action, $subaction): MenuItem {
+        $item = $this->match($action);
 
         // If no action was selected or if action is unauthorized,
         // default to the first one
@@ -99,8 +106,9 @@ class UIController implements Controller {
             $item = new MenuEntry($this->menu->default());
 
         $implClass = $item->implementation;
-        $this->menuItem = $this->container->get($implClass)->withSubactions($item->subactions);
-        $this->menuItem->process($this->action, $this->subaction);
+        $menuItem = $this->container->get($implClass)->withSubactions($item->subactions);
+        $menuItem->process($action, $subaction);
+        return $menuItem;
     }
 
     /**
@@ -143,16 +151,12 @@ class UIController implements Controller {
     }
 
     public function processRequest() {
-        // UI configuration file
-        $this->menu = $this->config->withConfigFrom('ui_config', 'menu');
-        $customMenu = $this->config->get('custom_menu');
-        if($customMenu)
-            $this->menu = $this->menu->merge($customMenu);
+        $state = new RequestState();
+        $state->action = $this->requestContext->getRequest()->getRoutingParam('action');
+        $state->subaction = $this->requestContext->getRequest()->getRoutingParam('subaction');
 
-        $this->action = $this->requestContext->getRequest()->getRoutingParam('action');
-        $this->subaction = $this->requestContext->getRequest()->getRoutingParam('subaction');
-
-        if (!$this->preProcessRequest())
+        // preProcessRequest can side-effect $state
+        if (!$this->preProcessRequest($state))
             return;
 
         $isJson = substr($this->requestContext->getRequest()->getServerParam('HTTP_ACCEPT', ''), 0, 16) === 'application/json';
@@ -161,26 +165,31 @@ class UIController implements Controller {
         $response->addHeader("Cache-Control", "no-cache");
         if ($isJson) {
             $response->addHeader("Content-Type", "application/json");
-            $this->dispatch();
+            ob_start();
+            $this->dispatch($state->action, $state->subaction);
+            $data = ob_get_contents();
+            ob_end_clean();
+            if (!$response->getContent() && $data)
+                $response->setContent($data);
         } else {
             ob_start();
-            $this->emitMain();
+            $menuItem = $this->emitMain($state);
             $data = ob_get_contents();
             ob_end_clean();
 
-            $this->templateFact->setContext($this->composeMenu($this->action), $this->menuItem, $data, $this->action, $this->subaction);
+            $this->templateFact->setContext($this->composeMenu($state->action), $menuItem, $data, $state->action, $state->subaction);
             $template = $this->templateFact->load('index.html');
-            $response->setContent($template->render($this->menuItem ? $this->menuItem->getTemplateVars() : []));
+            $response->setContent($template->render($menuItem ? $menuItem->getTemplateVars() : []));
         }
     }
 
-    protected function preProcessRequest(): bool {
+    protected function preProcessRequest($state): bool {
         // Validate the requested action is authorized
-        if(!empty($this->action) &&
-                !$this->isActionAuth($this->action) &&
-                $this->action != "loginValidate" &&
-                $this->action != "logout") {
-            $this->action = "invalidAction";
+        if(!empty($state->action) &&
+                !$this->isActionAuth($state->action) &&
+                $state->action != "loginValidate" &&
+                $state->action != "logout") {
+            $state->action = "invalidAction";
         }
 
         // Turnstile validation
@@ -197,7 +206,7 @@ class UIController implements Controller {
         }
 
         // Setup/teardown a session
-        switch($this->action) {
+        switch($state->action) {
         case "loginValidate":
             if(!$this->requestContext->getSession()->isAuth("u") &&
                     ($user = $this->requestContext->getRequest()->getRequestParam("user")) &&
@@ -206,7 +215,7 @@ class UIController implements Controller {
                     return false;
             break;
         case "ssoOptions":
-            if($this->doSSOOptions())
+            if($this->doSSOOptions($state))
                 return false;
             break;
         case "login":
@@ -214,7 +223,7 @@ class UIController implements Controller {
                 return false;
             break;
         case "logout":
-            $this->doLogout();
+            $this->doLogout($state);
             break;
         case "find":
             // redirect full-text search URLs from v2.x
@@ -286,8 +295,8 @@ class UIController implements Controller {
         return true;
     }
 
-    protected function emitMain() {
-        switch($this->action) {
+    protected function emitMain($state): ?MenuItem {
+        switch($state->action) {
         case "login":
             $this->emitLogin();
             break;
@@ -299,13 +308,13 @@ class UIController implements Controller {
         case "ssoInvalidAssertion":
         case "ssoError":
         case "cookiesDisabled":
-            $this->emitLogin($this->action);
+            $this->emitLogin($state);
             break;
         case "ssoOptions":
             $this->doSSOOptionsPage();
             break;
         case "logout":
-            $this->emitLogout();
+            $this->emitLogout($state);
             break;
         case "loginValidate":
             if(!$this->emitLoginValidate())
@@ -318,9 +327,10 @@ class UIController implements Controller {
             // fall through...
         default:
             // dispatch action
-            $this->dispatch();
-            break;
+            return $this->dispatch($state->action, $state->subaction);
         }
+
+        return null;
     }
 
     protected function emitLogin($invalid="") {
@@ -422,11 +432,11 @@ class UIController implements Controller {
         return true;
     }
     
-    protected function emitLogout() {
-        $dn = $this->requestContext->getSession()->getDN() ?: $this->dn;
+    protected function emitLogout($state) {
+        $dn = $this->requestContext->getSession()->getDN() ?: $state->dn;
         echo "<h2>$dn logged out</h2>\n";
 
-        if($this->ssoUser) {
+        if($state->ssoUser) {
             $logoutURI = $this->config->get('sso.logout_uri');
             $logoutURI = str_replace("{base_url}", urlencode($this->requestContext->getRequest()->getBaseUrl()."?action=logout"), $logoutURI);
 
@@ -491,15 +501,15 @@ class UIController implements Controller {
         return true;
     }
     
-    protected function doLogout() {
-        $this->ssoUser = $this->requestContext->getSession()->isAuth("u") &&
+    protected function doLogout($state) {
+        $state->ssoUser = $this->requestContext->getSession()->isAuth("u") &&
             !$this->requestContext->getSession()->isAuth("U");
 
         $host = $this->requestContext->getRequest()->getUri()->getHost();
-        if ($this->ssoUser)
+        if ($state->ssoUser)
             $this->requestContext->getResponse()->setCookie("dn", base64_encode($this->requestContext->getSession()->getDN()));
         else if ($dn = $this->requestContext->getRequest()->getCookie("dn")) {
-            $this->dn = base64_decode($dn);
+            $state->dn = base64_decode($dn);
             $this->requestContext->getResponse()->deleteCookie("dn");
         }
     
@@ -507,7 +517,7 @@ class UIController implements Controller {
         $this->requestContext->getSession()->invalidate();
     }
     
-    protected function doSSOOptions() {
+    protected function doSSOOptions($state) {
         $success = false;
         $access = '';
         switch($this->requestContext->getRequest()->getRequestParam("account")) {
@@ -546,7 +556,7 @@ class UIController implements Controller {
             // show the login succeeded page
             $this->userDBO->teardownSsoOptions($this->requestContext->getRequest()->getRequestParam("ssoOptions"));
             $this->ssoCommon->setupSSOByAccount($account);
-            $this->action = "loginValidate";
+            $state->action = "loginValidate";
             if($location) {
                 $rq = array(
                     "action" => '',
