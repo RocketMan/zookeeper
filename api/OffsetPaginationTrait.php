@@ -192,7 +192,7 @@ trait OffsetPaginationTrait {
             $normalKey = strtolower($key);
 
             if(!array_key_exists($normalKey, $locationMap))
-                throw new \InvalidArgumentException("Invalid location value.  Must be one of: " . implode(", ", $locations));
+                throw new BadRequestException("Invalid location value.  Must be one of: " . implode(", ", $locations));
 
             $key = $locationMap[$normalKey];
 
