@@ -66,7 +66,7 @@ class AppDispatcher implements Dispatcher {
                 ? $this->default
                 : $controller;
 
-        $impl = $this->container->get($controller);
+        $impl = $this->container->make($controller);
         if ($impl instanceof Controller) {
             $impl->processRequest();
             return;
