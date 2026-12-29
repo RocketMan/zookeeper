@@ -46,6 +46,20 @@ abstract class MenuItem extends CommandTarget {
         protected TemplateFactoryUI $templateFactory,
     ) {}
 
+    private function detachReference(mixed &$property): void {
+        $value = $property;
+        $property = &$value;
+        unset($value);
+    }
+
+    public function __clone() {
+        $this->detachReference($this->title);
+        $this->detachReference($this->template);
+        $this->detachReference($this->templateVars);
+        $this->detachReference($this->extra);
+        $this->detachReference($this->tertiary);
+    }
+
     protected function setTemplate($template) {
         $this->template = $template;
     }

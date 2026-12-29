@@ -193,8 +193,8 @@ class Editor extends MenuItem {
         return $subactions;
     }
 
-    protected function withRequestParams(): static {
-        $copy = clone $this;
+    protected function withRequestParams(bool $newInstance = true): static {
+        $copy = $newInstance ? clone $this : $this;
 
         $request = $copy->requestContext->getRequest();
         $copy->queryParams = $request->getQueryParams();
@@ -203,12 +203,12 @@ class Editor extends MenuItem {
         $copy->seq = $request->getRequestParam("seq", "");
         $copy->nextTrack = $request->getRequestParam("nextTrack");
 
-        return $copy->withContextFrom($this);
+        return $copy;
     }
 
     public function process($action, $subaction) {
-        // capture temporal request parameters per invocation
-        $this->withRequestParams()->processLocal($action, $subaction);
+        // capture temporal request parameters
+        $this->withRequestParams(false)->processLocal($action, $subaction);
     }
     
     public function processLocal($action, $subaction) {

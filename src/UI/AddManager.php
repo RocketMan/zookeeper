@@ -25,6 +25,7 @@
 
 namespace ZK\UI;
 
+use ZK\Controllers\Controller;
 use ZK\Engine\Config;
 use ZK\Engine\RequestContext;
 use ZK\Persistence\ChartStore;
@@ -35,7 +36,7 @@ use ZK\UI\UICommon as UI;
 
 use JSMin\JSMin;
 
-class AddManager extends MenuItem {
+class AddManager extends MenuItem implements Controller {
     const MIN_REQUIRED = 4;        // minimum required A-File tracks/hour
 
     const MAX_CAT_COUNT = 16;      // requires DB schema change if > 16
@@ -89,20 +90,20 @@ class AddManager extends MenuItem {
         }
     }
 
-    protected function withRequestParams(): static {
-        $copy = clone $this;
+    protected function withRequestParams(bool $newInstance = true): static {
+        $copy = $newInstance ? clone $this : $this;
 
         $request = $copy->requestContext->getRequest();
         $copy->queryParams = $request->getQueryParams();
         $copy->postParams = $request->getPostParams();
         $copy->requestParams = array_merge($copy->queryParams, $copy->postParams);
 
-        return $copy->withContextFrom($this);
+        return $copy;
     }
 
     public function process($action, $subaction) {
-        // capture temporal request parameters per invocation
-        $this->withRequestParams()->processLocal($action, $subaction);
+        // capture temporal request parameters
+        $this->withRequestParams(false)->processLocal($action, $subaction);
     }
 
     public function processLocal($action, $subaction) {
@@ -854,5 +855,11 @@ class AddManager extends MenuItem {
         $results = $this->chartDBO->getCurrents(date("Y-m-d"));
         $this->addManagerEmitAlbums($results, "", true, true);
         $this->setTemplate('currents/export.html');
+    }
+
+    public function processRequest() {
+        $copy = $this->withRequestParams();
+        $copy->emitPrintableCurrentFile();
+        $copy->requestContext->getResponse()->setContent($copy->render());
     }
 }
