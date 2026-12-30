@@ -28,43 +28,39 @@ use ZK\Controllers\CommandTarget;
 use ZK\Engine\RequestContext;
 
 abstract class MenuItem extends CommandTarget {
-    protected array $subactions = [];
-    protected $title;
-    protected $template;
-    protected $templateVars = [];
-    protected $extra;
-    protected $tertiary;
+    use DetachReferenceTrait;
 
-    public function getTitle() { return $this->title; }
-    public function getTemplate() { return $this->template; }
-    public function getTemplateVars() { return $this->templateVars; }
-    public function getExtra() { return $this->extra; }
-    public function getTertiary() { return $this->tertiary; }
+    protected array $subactions = [];
+    protected ?string $title;
+    protected ?string $template;
+    protected array $templateVars = [];
+    protected ?string $extra;
+    protected ?string $tertiary;
+
+    public function getTitle(): ?string { return $this->title; }
+    public function getTemplate(): ?string { return $this->template; }
+    public function getTemplateVars(): array { return $this->templateVars; }
+    public function getExtra(): ?string { return $this->extra; }
+    public function getTertiary(): ?string { return $this->tertiary; }
 
     public function __construct(
         protected RequestContext $requestContext,
         protected TemplateFactoryUI $templateFactory,
     ) {}
 
-    private function detachReference(mixed &$property): void {
-        $value = $property;
-        $property = &$value;
-        unset($value);
-    }
-
     public function __clone() {
         $this->detachReference($this->title);
         $this->detachReference($this->template);
-        $this->detachReference($this->templateVars);
+        $this->detachReference($this->templateVars, []);
         $this->detachReference($this->extra);
         $this->detachReference($this->tertiary);
     }
 
-    protected function setTemplate($template) {
+    protected function setTemplate(?string $template): void {
         $this->template = $template;
     }
 
-    protected function addVar($key, $value) {
+    protected function addVar(string $key, mixed $value): void {
         $this->templateVars[$key] = $value;
     }
 
