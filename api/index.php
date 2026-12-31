@@ -31,6 +31,7 @@ use ZK\API\XASerializer;
 use ZK\Engine\Config;
 use ZK\Engine\Engine;
 
+use Enm\JsonApi\Exception\JsonApiException;
 use GuzzleHttp\Psr7\Uri;
 
 const CORS_METHODS = "GET, HEAD, POST, PATCH, DELETE";
@@ -84,8 +85,18 @@ function serveRequest() {
             null);
 
         $response = $apiServer->handleRequest($request);
-    } catch(\Exception $e) {
+    } catch(JsonApiException $e) {
         $response = $apiServer->handleException($e);
+    } catch(\Throwable $e) {
+        $errorId = strtoupper(substr(bin2hex(random_bytes(4)), 0, 5));
+
+        error_log("[$errorId]: " . $e->getMessage());
+
+        $response = $apiServer->handleException(
+            new \Exception("Unable to process request [$errorId]")
+        );
+
+        $response->headers()->set("X-Request-Error-ID", $errorId);
     }
 
     header("HTTP/1.1 ".$response->status());

@@ -220,7 +220,7 @@ class Reviews implements RequestHandlerInterface {
         if($revapi->insertReview($tag, $private, $airname, $review, $user))
             return new CreatedResponse(Engine::getBaseUrl()."review/{$revapi->lastInsertId()}");
 
-        throw new \Exception("creation failed");
+        throw new JsonApiException("creation failed");
     }
 
     public function patchResource(RequestInterface $request): ResponseInterface {
@@ -255,7 +255,7 @@ class Reviews implements RequestHandlerInterface {
         if($revapi->updateReview($tag, $private, $airname, $review, $user))
             return new EmptyResponse();
 
-        throw new \Exception("update failed");
+        throw new JsonApiException("update failed");
     }
 
     public function deleteResource(RequestInterface $request): ResponseInterface {

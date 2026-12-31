@@ -155,6 +155,8 @@ class ExportPlaylist extends CommandTarget implements IController {
      * @return time component on success; original input value otherwise
      */
     public static function extractTime($datetime) {
+        if (!$datetime) return '';
+
         // yyyy-mm-dd hh:mm:ss
         if(strlen($datetime) == 19)
             $datetime = substr($datetime, 11, 8);
