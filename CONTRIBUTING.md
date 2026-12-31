@@ -24,12 +24,15 @@
 
 ### Tour
 
-Zookeeper is organized into distinct components for request handling,
-application/runtime infrastructure, database/domain objects, presentation,
-and external services.
+For an overview of Zookeeper's application architecture, see [Zookeeper
+Engine Architecture](ARCHITECTURE.md).
 
 Zookeeper APIs follow the JSON:API standard.  More information about
 [Zookeeper JSON:API](docs/API.md) is available here.
+
+Zookeeper is organized into distinct components for request handling,
+application/runtime infrastructure, database/domain objects, presentation,
+and external services.
 
 The following is an overview of the source code directory structure:
 
